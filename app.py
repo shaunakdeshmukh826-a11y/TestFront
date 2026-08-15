@@ -7,7 +7,7 @@ from flask import Flask, request, jsonify, session
 from flask_cors import CORS
 import joblib
 import pymysql
-from werkzeug.security import check_password_hash
+from werkzeug.security import check_password_hash, generate_password_hash
  
 from feature_extractor import extract_features
  
@@ -77,7 +77,7 @@ def login_required(fn):
 @app.route("/")
 def home():
     return jsonify({
-        "message": "CodeAid Next Gen API is running",
+        "message": "CodeIQ Next Gen API is running",
         "status": "success"
     })
  
@@ -90,6 +90,41 @@ def health():
     })
  
  
+@app.route("/signup", methods=["POST"])
+def signup():
+    data = request.get_json() or {}
+    username = (data.get("username") or "").strip()
+    password = data.get("password") or ""
+
+    if not username or not password:
+        return jsonify({"error": "Username and password are required"}), 400
+    if len(username) < 3 or len(username) > 80:
+        return jsonify({"error": "Username must be 3–80 characters"}), 400
+    if len(password) < 6:
+        return jsonify({"error": "Password must be at least 6 characters"}), 400
+
+    password_hash = generate_password_hash(password)
+
+    conn = get_db()
+    try:
+        with conn.cursor() as cur:
+            try:
+                cur.execute(
+                    "INSERT INTO users (username, password_hash) VALUES (%s, %s)",
+                    (username, password_hash)
+                )
+                conn.commit()
+                user_id = cur.lastrowid
+            except pymysql.err.IntegrityError:
+                return jsonify({"error": "Username already taken"}), 409
+    finally:
+        conn.close()
+
+    session["user_id"] = user_id
+    session["username"] = username
+    return jsonify({"success": True, "username": username})
+
+
 @app.route("/login", methods=["POST"])
 def login():
     data = request.get_json() or {}
@@ -216,6 +251,26 @@ def history():
     return jsonify({"success": True, "history": rows})
  
  
+@app.route("/history/<int:scan_id>", methods=["DELETE"])
+@login_required
+def history_delete(scan_id):
+    conn = get_db()
+    try:
+        with conn.cursor() as cur:
+            cur.execute(
+                "DELETE FROM scan_history WHERE id = %s AND user_id = %s",
+                (scan_id, session["user_id"])
+            )
+            deleted = cur.rowcount
+        conn.commit()
+    finally:
+        conn.close()
+
+    if not deleted:
+        return jsonify({"error": "Not found"}), 404
+    return jsonify({"success": True})
+
+
 @app.route("/history/<int:scan_id>", methods=["GET"])
 @login_required
 def history_detail(scan_id):

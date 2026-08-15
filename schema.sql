@@ -1,4 +1,4 @@
--- CodeAid database schema (MySQL)
+-- CodeIQ database schema (MySQL)
 -- Run this once against your MySQL server:
 --   mysql -u root -p < schema.sql
 

@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CodeIQ — Create account</title>
+<link rel="icon" type="image/png" href="images/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg-0: #06060f;
+    --bg-1: #0d0a26;
+    --bg-2: #150b3a;
+    --surface: rgba(255, 255, 255, 0.04);
+    --surface-2: rgba(255, 255, 255, 0.06);
+    --border: rgba(255, 255, 255, 0.08);
+    --border-strong: rgba(255, 255, 255, 0.14);
+    --text: #f4f4ff;
+    --text-dim: #9ca3c4;
+    --text-mute: #6b7093;
+    --accent-1: #a78bfa;
+    --accent-2: #22d3ee;
+    --accent-3: #ec4899;
+    --danger: #f2685c;
+    --success: #52d68a;
+    --grad: linear-gradient(135deg, #a78bfa 0%, #22d3ee 50%, #ec4899 100%);
+    --grad-btn: linear-gradient(135deg, #8b5cf6 0%, #22d3ee 100%);
+    --font-display: 'Space Grotesk', system-ui, sans-serif;
+    --font-body: 'Inter', system-ui, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  }
+
+  *{ box-sizing: border-box; margin: 0; padding: 0; }
+
+  /* --- MIDNIGHT (pure black, monochrome) theme --- */
+  [data-theme="midnight"]{
+    --bg-0: #000000;
+    --bg-1: #050505;
+    --bg-2: #0a0a0a;
+    --surface: rgba(255, 255, 255, 0.03);
+    --surface-2: rgba(255, 255, 255, 0.06);
+    --border: rgba(255, 255, 255, 0.06);
+    --border-strong: rgba(255, 255, 255, 0.14);
+    --text: #ffffff;
+    --text-dim: #b5b5bd;
+    --text-mute: #6c6c76;
+    --accent-1: #d4d4d8;
+    --accent-2: #ffffff;
+    --accent-3: #a1a1aa;
+    --grad: linear-gradient(135deg, #ffffff 0%, #a1a1aa 100%);
+    --grad-btn: linear-gradient(135deg, #27272a 0%, #52525b 100%);
+  }
+  [data-theme="midnight"] .aurora{ background: #000000 !important; }
+  [data-theme="midnight"] .aurora::before,
+  [data-theme="midnight"] .aurora::after{ display: none; }
+  [data-theme="midnight"] .logo-dot{ color: #000000; }
+  [data-theme="midnight"] #signup-btn{
+    background: #ffffff;
+    color: #000000;
+    box-shadow: 0 6px 20px rgba(255, 255, 255, 0.1);
+  }
+  [data-theme="midnight"] #signup-btn:hover:not(:disabled){
+    box-shadow: 0 10px 26px rgba(255, 255, 255, 0.16);
+  }
+
+  html{ height: 100%; }
+
+  body{
+    min-height: 100vh;
+    min-height: 100dvh;
+    font-family: var(--font-body);
+    color: var(--text);
+    background: var(--bg-0);
+    display: grid;
+    place-items: center;
+    padding: clamp(16px, 4vw, 32px);
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .aurora{
+    position: fixed; inset: 0; z-index: -2; overflow: hidden;
+    background:
+      radial-gradient(circle at 20% 20%, rgba(139, 92, 246, 0.35), transparent 45%),
+      radial-gradient(circle at 80% 10%, rgba(34, 211, 238, 0.28), transparent 45%),
+      radial-gradient(circle at 50% 90%, rgba(236, 72, 153, 0.22), transparent 45%),
+      linear-gradient(180deg, var(--bg-0) 0%, var(--bg-1) 60%, var(--bg-2) 100%);
+  }
+  .aurora::before, .aurora::after{
+    content: ""; position: absolute; width: 50vw; height: 50vw;
+    border-radius: 50%; filter: blur(90px); opacity: 0.45;
+    animation: float 18s ease-in-out infinite;
+  }
+  .aurora::before{ top: -10%; left: -10%; background: #7c3aed; }
+  .aurora::after{ bottom: -20%; right: -10%; background: #06b6d4; animation-delay: -9s; }
+  @keyframes float{
+    0%,100%{ transform: translate(0,0) scale(1); }
+    50%{ transform: translate(4vw, -3vh) scale(1.1); }
+  }
+
+  .back{
+    position: absolute; top: 24px; left: 24px;
+    color: var(--text-dim); text-decoration: none;
+    font-family: var(--font-mono); font-size: 12px;
+    padding: 8px 14px; border-radius: 100px;
+    background: var(--surface); border: 1px solid var(--border-strong);
+    backdrop-filter: blur(10px);
+    transition: color .2s, background .2s;
+  }
+  .back:hover{ color: var(--text); background: var(--surface-2); }
+
+  #theme-toggle{
+    position: absolute; top: 24px; right: 24px;
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    color: var(--text-dim);
+    cursor: pointer;
+    display: grid; place-items: center;
+    padding: 0; margin: 0; box-shadow: none;
+    backdrop-filter: blur(10px);
+    transition: color .15s, background .15s, border-color .15s, transform .15s;
+  }
+  #theme-toggle:hover:not(:disabled){
+    color: var(--accent-2);
+    border-color: var(--accent-2);
+    background: var(--surface-2);
+    transform: none;
+    box-shadow: none;
+  }
+  #theme-toggle svg{ width: 16px; height: 16px; }
+  #theme-toggle .icon-midnight{ display: none; }
+  [data-theme="midnight"] #theme-toggle .icon-aurora{ display: none; }
+  [data-theme="midnight"] #theme-toggle .icon-midnight{ display: block; }
+  @media (max-width: 460px){
+    #theme-toggle{ top: 12px; right: 12px; width: 32px; height: 32px; }
+  }
+
+  .signup-card{
+    width: 100%;
+    max-width: 420px;
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    border-radius: 20px;
+    padding: clamp(28px, 5vw, 40px) clamp(24px, 5vw, 36px);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    box-shadow: 0 30px 80px rgba(0, 0, 0, 0.5);
+  }
+
+  .brand{
+    display: flex; align-items: center; gap: 12px;
+    margin-bottom: 8px;
+  }
+  .logo-dot{
+    width: 40px; height: 40px; border-radius: 10px;
+    background: #ffffff;
+    padding: 3px;
+    box-shadow: 0 0 20px rgba(139, 92, 246, 0.35);
+    display: grid; place-items: center;
+    overflow: hidden;
+  }
+  .logo-dot img{ width: 100%; height: 100%; object-fit: contain; display: block; }
+  .brand-name{
+    font-family: var(--font-display); font-weight: 700; font-size: 18px;
+  }
+
+  h1{
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: clamp(24px, 5vw, 30px);
+    letter-spacing: -0.01em;
+    margin: 20px 0 6px;
+  }
+  .gradient-text{
+    background: var(--grad);
+    -webkit-background-clip: text; background-clip: text;
+    color: transparent;
+  }
+  .sub{
+    font-size: 14px;
+    color: var(--text-dim);
+    margin-bottom: 28px;
+  }
+
+  label{
+    display: block;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+  input{
+    width: 100%;
+    background: rgba(6, 6, 15, 0.55);
+    border: 1px solid var(--border-strong);
+    border-radius: 10px;
+    color: var(--text);
+    font-family: var(--font-body);
+    font-size: 15px;
+    padding: 13px 14px;
+    outline: none;
+    margin-bottom: 14px;
+    transition: border-color .2s, box-shadow .2s;
+  }
+  input:focus{
+    border-color: var(--accent-1);
+    box-shadow: 0 0 0 3px rgba(167, 139, 250, 0.18);
+  }
+
+  .pw-wrap{ position: relative; margin-bottom: 14px; }
+  .pw-wrap input{ margin-bottom: 0; padding-right: 46px; }
+  .pw-toggle{
+    position: absolute;
+    right: 6px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 34px; height: 34px;
+    border-radius: 8px;
+    background: transparent;
+    border: none;
+    color: var(--text-dim);
+    cursor: pointer;
+    display: grid; place-items: center;
+    transition: color .15s, background .15s;
+    padding: 0;
+    margin: 0;
+    box-shadow: none;
+  }
+  .pw-toggle:hover:not(:disabled){
+    color: var(--accent-2);
+    background: rgba(34, 211, 238, 0.08);
+    transform: translateY(-50%);
+    box-shadow: none;
+  }
+  .pw-toggle:focus-visible{ outline: 2px solid var(--accent-2); outline-offset: 1px; }
+  .pw-toggle svg{ width: 18px; height: 18px; }
+  .pw-toggle .icon-eye-off{ display: none; }
+  .pw-toggle.on .icon-eye{ display: none; }
+  .pw-toggle.on .icon-eye-off{ display: block; }
+
+  .hint{
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    color: var(--text-mute);
+    margin: -6px 0 16px;
+    letter-spacing: 0.02em;
+  }
+
+  button{
+    width: 100%;
+    padding: 14px;
+    background: var(--grad-btn);
+    color: #ffffff;
+    border: none;
+    border-radius: 10px;
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 15px;
+    letter-spacing: 0.01em;
+    cursor: pointer;
+    margin-top: 6px;
+    box-shadow: 0 8px 24px rgba(139, 92, 246, 0.35);
+    transition: transform .15s, box-shadow .2s;
+  }
+  button:hover:not(:disabled){ transform: translateY(-1px); box-shadow: 0 12px 30px rgba(139, 92, 246, 0.5); }
+  button:disabled{ opacity: 0.5; cursor: progress; transform: none; }
+  button:focus-visible{ outline: 2px solid var(--accent-2); outline-offset: 2px; }
+
+  .error-box{
+    border: 1px solid rgba(242, 104, 92, 0.5);
+    background: rgba(242, 104, 92, 0.1);
+    color: #ffd4cf;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    padding: 12px 14px;
+    border-radius: 10px;
+    margin-bottom: 18px;
+    display: none;
+    line-height: 1.6;
+  }
+  .success-box{
+    border: 1px solid rgba(82, 214, 138, 0.5);
+    background: rgba(82, 214, 138, 0.1);
+    color: #c8f5d9;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    padding: 12px 14px;
+    border-radius: 10px;
+    margin-bottom: 18px;
+    display: none;
+    line-height: 1.6;
+  }
+
+  .footer-link{
+    margin-top: 24px;
+    text-align: center;
+    font-size: 14px;
+    color: var(--text-dim);
+  }
+  .footer-link a{
+    color: var(--accent-2);
+    text-decoration: none;
+    font-weight: 600;
+    transition: color .15s;
+  }
+  .footer-link a:hover{ color: var(--accent-1); }
+
+  #api-base-row{
+    margin-top: 22px;
+    padding-top: 18px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-mute);
+  }
+  #api-base{
+    flex: 1;
+    background: rgba(6, 6, 15, 0.55);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text-mute);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    padding: 6px 10px;
+    margin: 0;
+  }
+
+  @media (max-width: 460px){
+    #api-base-row{ flex-direction: column; align-items: stretch; gap: 6px; }
+    .back{ top: 12px; left: 12px; }
+  }
+</style>
+</head>
+<body>
+  <div class="aurora"></div>
+
+  <a href="index.html" class="back">← Home</a>
+
+  <button id="theme-toggle" type="button" title="Switch theme" aria-label="Switch theme">
+    <svg class="icon-aurora" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
+    <svg class="icon-midnight" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" stroke-linecap="round" stroke-linejoin="round"/><path stroke-linecap="round" stroke-linejoin="round" d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+  </button>
+
+  <div class="signup-card">
+    <div class="brand">
+      <span class="logo-dot"><img src="images/logo.png" alt=""></span>
+      <span class="brand-name">CodeIQ</span>
+    </div>
+
+    <h1>Create your <span class="gradient-text">account</span></h1>
+    <p class="sub">Set up your CodeIQ login in under 30 seconds</p>
+
+    <div class="error-box" id="error-box"></div>
+    <div class="success-box" id="success-box"></div>
+
+    <form id="signup-form">
+      <label for="username">Username</label>
+      <input id="username" type="text" autocomplete="username" required minlength="3" maxlength="80">
+
+      <label for="password">Password</label>
+      <div class="pw-wrap">
+        <input id="password" type="password" autocomplete="new-password" required minlength="6">
+        <button type="button" class="pw-toggle" data-target="password" aria-label="Show password" title="Show password">
+          <svg class="icon-eye" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8S1 12 1 12z"/><circle cx="12" cy="12" r="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <svg class="icon-eye-off" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17.94 17.94A10.94 10.94 0 0112 20c-7 0-11-8-11-8a19.8 19.8 0 015.06-5.94M9.9 4.24A11 11 0 0112 4c7 0 11 8 11 8a19.9 19.9 0 01-3.17 4.19M14.12 14.12A3 3 0 119.88 9.88M1 1l22 22"/></svg>
+        </button>
+      </div>
+      <div class="hint">Minimum 6 characters.</div>
+
+      <label for="confirm">Confirm password</label>
+      <div class="pw-wrap">
+        <input id="confirm" type="password" autocomplete="new-password" required minlength="6">
+        <button type="button" class="pw-toggle" data-target="confirm" aria-label="Show password" title="Show password">
+          <svg class="icon-eye" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8S1 12 1 12z"/><circle cx="12" cy="12" r="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <svg class="icon-eye-off" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17.94 17.94A10.94 10.94 0 0112 20c-7 0-11-8-11-8a19.8 19.8 0 015.06-5.94M9.9 4.24A11 11 0 0112 4c7 0 11 8 11 8a19.9 19.9 0 01-3.17 4.19M14.12 14.12A3 3 0 119.88 9.88M1 1l22 22"/></svg>
+        </button>
+      </div>
+
+      <button id="signup-btn" type="submit">Create account</button>
+    </form>
+
+    <div class="footer-link">
+      Already have an account? <a href="login.html">Sign in</a>
+    </div>
+
+    <div id="api-base-row">
+      <span>API</span>
+      <input id="api-base" type="text" value="http://127.0.0.1:5000" spellcheck="false">
+    </div>
+  </div>
+
+<script>
+/* ---- theme (apply saved theme before render so nothing flickers) ---- */
+if(localStorage.getItem('codeaid_theme') === 'midnight'){
+  document.documentElement.setAttribute('data-theme', 'midnight');
+}
+document.getElementById('theme-toggle').addEventListener('click', () => {
+  const isMidnight = document.documentElement.getAttribute('data-theme') === 'midnight';
+  if(isMidnight){
+    document.documentElement.removeAttribute('data-theme');
+    localStorage.setItem('codeaid_theme', 'aurora');
+  }else{
+    document.documentElement.setAttribute('data-theme', 'midnight');
+    localStorage.setItem('codeaid_theme', 'midnight');
+  }
+});
+
+const form = document.getElementById('signup-form');
+const errorBox = document.getElementById('error-box');
+const successBox = document.getElementById('success-box');
+const signupBtn = document.getElementById('signup-btn');
+const apiBaseInput = document.getElementById('api-base');
+
+document.querySelectorAll('.pw-toggle').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const input = document.getElementById(btn.dataset.target);
+    const showing = input.type === 'text';
+    input.type = showing ? 'password' : 'text';
+    btn.classList.toggle('on', !showing);
+    const label = showing ? 'Show password' : 'Hide password';
+    btn.setAttribute('aria-label', label);
+    btn.setAttribute('title', label);
+  });
+});
+
+form.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  errorBox.style.display = 'none';
+  successBox.style.display = 'none';
+
+  const username = document.getElementById('username').value.trim();
+  const password = document.getElementById('password').value;
+  const confirm = document.getElementById('confirm').value;
+  const base = apiBaseInput.value.trim().replace(/\/$/, '');
+
+  if(password !== confirm){
+    errorBox.textContent = 'Passwords do not match.';
+    errorBox.style.display = 'block';
+    return;
+  }
+
+  signupBtn.disabled = true;
+  signupBtn.textContent = 'Creating…';
+
+  try{
+    const res = await fetch(`${base}/signup`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({ username, password })
+    });
+    const data = await res.json();
+
+    if(!res.ok){
+      errorBox.textContent = data.error || 'Sign up failed.';
+      errorBox.style.display = 'block';
+      return;
+    }
+
+    localStorage.setItem('codeaid_api_base', base);
+    successBox.textContent = 'Account created. Redirecting…';
+    successBox.style.display = 'block';
+    setTimeout(() => { window.location.href = 'dashboard.html'; }, 700);
+  }catch(err){
+    errorBox.textContent = `Could not reach API at ${base}. ${err.message}`;
+    errorBox.style.display = 'block';
+  }finally{
+    signupBtn.disabled = false;
+    signupBtn.textContent = 'Create account';
+  }
+});
+</script>
+</body>
+</html>

@@ -1,5 +1,5 @@
 """
-Add a user to the CodeAid database manually.
+Add a user to the CodeIQ database manually.
 
 Usage:
     python create_user.py <username> <password>

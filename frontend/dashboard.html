@@ -3,234 +3,900 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>CodeAid — Complexity Scanner</title>
+<title>CodeIQ — Dashboard</title>
+<link rel="icon" type="image/png" href="images/logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <style>
   :root{
-    --bg: #0c2338;
-    --bg-deep: #081826;
-    --surface: #123350;
-    --surface-raised: #163c5e;
-    --grid-line: rgba(140, 200, 220, 0.09);
-    --grid-line-strong: rgba(140, 200, 220, 0.16);
-    --paper: #eef0e6;
-    --paper-dim: #a9bccb;
-    --ink-cyan: #6fe7dd;
-    --ink-cyan-dim: rgba(111, 231, 221, 0.35);
+    --bg-0: #06060f;
+    --bg-1: #0d0a26;
+    --bg-2: #150b3a;
+    --sidebar: rgba(10, 10, 24, 0.85);
+    --surface: rgba(255, 255, 255, 0.04);
+    --surface-2: rgba(255, 255, 255, 0.07);
+    --surface-3: rgba(255, 255, 255, 0.1);
+    --border: rgba(255, 255, 255, 0.08);
+    --border-strong: rgba(255, 255, 255, 0.14);
+    --text: #f4f4ff;
+    --text-dim: #9ca3c4;
+    --text-mute: #6b7093;
+    --accent-1: #a78bfa;
+    --accent-2: #22d3ee;
+    --accent-3: #ec4899;
     --simple: #52d68a;
     --moderate: #f5b34d;
     --complex: #f2685c;
-    --font-display: 'Space Grotesk', sans-serif;
-    --font-body: 'IBM Plex Sans', sans-serif;
-    --font-mono: 'IBM Plex Mono', monospace;
+    --grad: linear-gradient(135deg, #a78bfa 0%, #22d3ee 50%, #ec4899 100%);
+    --grad-btn: linear-gradient(135deg, #8b5cf6 0%, #22d3ee 100%);
+    --font-display: 'Space Grotesk', system-ui, sans-serif;
+    --font-body: 'Inter', system-ui, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+    --sidebar-w: 280px;
   }
 
-  *{ box-sizing: border-box; }
+  *{ box-sizing: border-box; margin: 0; padding: 0; }
 
-  html, body{ margin: 0; padding: 0; background: var(--bg); color: var(--paper); font-family: var(--font-body); min-height: 100vh; }
+  /* --- MIDNIGHT (pure black, monochrome) theme --- */
+  [data-theme="midnight"]{
+    --bg-0: #000000;
+    --bg-1: #050505;
+    --bg-2: #0a0a0a;
+    --sidebar: rgba(0, 0, 0, 0.92);
+    --surface: rgba(255, 255, 255, 0.03);
+    --surface-2: rgba(255, 255, 255, 0.06);
+    --surface-3: rgba(255, 255, 255, 0.09);
+    --border: rgba(255, 255, 255, 0.06);
+    --border-strong: rgba(255, 255, 255, 0.14);
+    --text: #ffffff;
+    --text-dim: #b5b5bd;
+    --text-mute: #6c6c76;
+    --accent-1: #d4d4d8;
+    --accent-2: #ffffff;
+    --accent-3: #a1a1aa;
+    --grad: linear-gradient(135deg, #ffffff 0%, #a1a1aa 100%);
+    --grad-btn: linear-gradient(135deg, #27272a 0%, #52525b 100%);
+  }
+  [data-theme="midnight"] .aurora{
+    background: #000000 !important;
+  }
+  [data-theme="midnight"] .aurora::before,
+  [data-theme="midnight"] .aurora::after{ display: none; }
+  [data-theme="midnight"] .logo-dot,
+  [data-theme="midnight"] .avatar,
+  [data-theme="midnight"] .topbar-user .avatar-sm{
+    color: #000000;
+  }
+  [data-theme="midnight"] #scan-btn{
+    background: #ffffff;
+    color: #000000;
+    box-shadow: 0 6px 20px rgba(255, 255, 255, 0.1);
+  }
+  [data-theme="midnight"] #scan-btn:hover:not(:disabled){
+    box-shadow: 0 10px 26px rgba(255, 255, 255, 0.16);
+  }
+  [data-theme="midnight"] .status-empty .ready-dot,
+  [data-theme="midnight"] .badge-dot{
+    background: #ffffff !important;
+    box-shadow: 0 0 8px #ffffff !important;
+  }
+  [data-theme="midnight"] .panel-label::before{
+    background: #ffffff !important;
+    box-shadow: 0 0 8px rgba(255, 255, 255, 0.6) !important;
+  }
+  [data-theme="midnight"] .h-delete:hover{ background: rgba(255, 255, 255, 0.08); color: #ffffff; }
+
+  html, body{ height: 100%; }
 
   body{
-    background-image:
-      linear-gradient(var(--grid-line) 1px, transparent 1px),
-      linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
-    background-size: 28px 28px;
-    background-position: -1px -1px;
+    font-family: var(--font-body);
+    color: var(--text);
+    background: var(--bg-0);
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
   }
 
-  .scan-veil{
-    position: fixed; inset: 0; pointer-events: none;
-    background: radial-gradient(ellipse at top left, rgba(111,231,221,0.06), transparent 60%),
-                radial-gradient(ellipse at bottom right, rgba(242,104,92,0.04), transparent 55%);
-    z-index: 0;
+  .aurora{
+    position: fixed; inset: 0; z-index: -2; overflow: hidden;
+    background:
+      radial-gradient(circle at 20% 20%, rgba(139, 92, 246, 0.28), transparent 45%),
+      radial-gradient(circle at 80% 10%, rgba(34, 211, 238, 0.20), transparent 45%),
+      radial-gradient(circle at 60% 90%, rgba(236, 72, 153, 0.15), transparent 45%),
+      linear-gradient(180deg, var(--bg-0) 0%, var(--bg-1) 60%, var(--bg-2) 100%);
   }
 
-  header{
-    position: relative; z-index: 1;
-    padding: 32px clamp(20px, 4vw, 56px) 20px;
-    border-bottom: 1px solid var(--grid-line-strong);
-    display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+  /* --- App shell --- */
+  .app{
+    display: grid;
+    grid-template-columns: var(--sidebar-w) 1fr;
+    height: 100vh;
+    height: 100dvh;
   }
 
-  .brand{ display: flex; align-items: baseline; gap: 14px; }
-  .brand-mark{
-    font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.18em; color: var(--ink-cyan);
-    border: 1px solid var(--ink-cyan-dim); padding: 4px 9px; border-radius: 3px;
-  }
-  h1{ font-family: var(--font-display); font-weight: 700; font-size: clamp(22px, 3vw, 30px); margin: 0; letter-spacing: -0.01em; }
-  .tagline{ font-family: var(--font-mono); font-size: 12px; color: var(--paper-dim); letter-spacing: 0.04em; }
-
-  .user-row{ display: flex; align-items: center; gap: 14px; }
-  #whoami{ font-family: var(--font-mono); font-size: 12px; color: var(--paper-dim); }
-  #logout-btn{
-    background: transparent; border: 1px solid var(--grid-line-strong); color: var(--paper-dim);
-    font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.05em; padding: 7px 12px;
-    border-radius: 4px; cursor: pointer;
-  }
-  #logout-btn:hover{ border-color: var(--complex); color: #ffd4cf; }
-
-  main{
-    position: relative; z-index: 1; max-width: 1400px; margin: 0 auto;
-    padding: 40px clamp(20px, 4vw, 56px) 80px;
-    display: grid; grid-template-columns: minmax(320px, 0.9fr) 1.3fr minmax(260px, 0.8fr);
-    gap: 24px;
+  /* ---- Sidebar ---- */
+  .sidebar{
+    background: var(--sidebar);
+    border-right: 1px solid var(--border);
+    display: flex; flex-direction: column;
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    height: 100%;
+    overflow: hidden;
   }
 
-  @media (max-width: 1100px){ main{ grid-template-columns: 1fr 1fr; } .history-panel{ grid-column: 1 / -1; } }
-  @media (max-width: 700px){ main{ grid-template-columns: 1fr; } }
+  .sidebar-top{
+    padding: 16px 14px;
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 8px;
+    border-bottom: 1px solid var(--border);
+  }
+  .logo{
+    display: flex; align-items: center; gap: 10px;
+    text-decoration: none; color: var(--text);
+  }
+  .logo-dot{
+    width: 34px; height: 34px; border-radius: 8px;
+    background: #ffffff;
+    padding: 2px;
+    box-shadow: 0 0 16px rgba(139, 92, 246, 0.4);
+    display: grid; place-items: center;
+    overflow: hidden;
+  }
+  .logo-dot img{ width: 100%; height: 100%; object-fit: contain; display: block; }
+  .logo-text{ font-family: var(--font-display); font-weight: 700; font-size: 16px; }
 
-  .panel{ background: var(--surface); border: 1px solid var(--grid-line-strong); border-radius: 6px; padding: 24px; position: relative; }
+  .icon-btn{
+    background: transparent; border: none; cursor: pointer;
+    color: var(--text-dim); padding: 6px; border-radius: 6px;
+    display: grid; place-items: center;
+    transition: background .15s, color .15s;
+  }
+  .icon-btn:hover{ background: var(--surface-2); color: var(--text); }
+  .icon-btn svg{ width: 18px; height: 18px; }
+
+  .new-scan-btn{
+    margin: 14px;
+    padding: 11px 14px;
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    border-radius: 10px;
+    color: var(--text);
+    font-family: var(--font-display); font-weight: 600; font-size: 13px;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    transition: background .15s, border-color .15s;
+  }
+  .new-scan-btn:hover{ background: var(--surface-2); border-color: var(--accent-1); }
+  .new-scan-btn svg{ width: 15px; height: 15px; }
+
+  .history-search-wrap{
+    position: relative;
+    margin: 0 14px 8px;
+  }
+  .history-search-wrap .search-icon{
+    position: absolute;
+    left: 10px; top: 50%;
+    transform: translateY(-50%);
+    width: 14px; height: 14px;
+    color: var(--text-mute);
+    pointer-events: none;
+  }
+  #history-search{
+    width: 100%;
+    background: rgba(6, 6, 15, 0.55);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    color: var(--text);
+    font-family: var(--font-body);
+    font-size: 13px;
+    padding: 8px 32px 8px 32px;
+    outline: none;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  #history-search::placeholder{ color: var(--text-mute); }
+  #history-search:focus{
+    border-color: var(--accent-1);
+    box-shadow: 0 0 0 3px rgba(167, 139, 250, 0.15);
+  }
+  #history-search-clear{
+    position: absolute;
+    right: 6px; top: 50%;
+    transform: translateY(-50%);
+    width: 22px; height: 22px; border-radius: 6px;
+    background: transparent; border: none;
+    color: var(--text-mute);
+    cursor: pointer;
+    display: none;
+    place-items: center;
+    padding: 0; margin: 0; box-shadow: none;
+    transition: color .15s, background .15s;
+  }
+  #history-search-clear.visible{ display: grid; }
+  #history-search-clear:hover:not(:disabled){
+    color: var(--text);
+    background: var(--surface-2);
+    transform: translateY(-50%);
+    box-shadow: none;
+  }
+  #history-search-clear svg{ width: 12px; height: 12px; }
+
+  .history-scroll{
+    flex: 1;
+    overflow-y: auto;
+    padding: 0 8px 8px;
+    scrollbar-width: thin;
+    scrollbar-color: var(--surface-3) transparent;
+  }
+  .history-group.filtered-empty{ display: none; }
+  .history-item.filtered-out{ display: none; }
+  .search-empty{
+    padding: 20px 12px;
+    font-family: var(--font-mono); font-size: 12px;
+    color: var(--text-mute); text-align: center;
+  }
+  .search-empty.hidden{ display: none; }
+  .history-scroll::-webkit-scrollbar{ width: 6px; }
+  .history-scroll::-webkit-scrollbar-thumb{ background: var(--surface-3); border-radius: 6px; }
+
+  .history-group{ margin-top: 12px; }
+  .history-group-label{
+    font-family: var(--font-mono); font-size: 10.5px;
+    letter-spacing: 0.14em; text-transform: uppercase;
+    color: var(--text-mute);
+    padding: 6px 10px 4px;
+  }
+
+  .history-item{
+    display: flex; align-items: center; gap: 10px;
+    padding: 9px 10px;
+    border-radius: 8px;
+    cursor: pointer;
+    color: var(--text-dim);
+    font-size: 13px;
+    transition: background .12s, color .12s;
+    position: relative;
+  }
+  .history-item:hover{ background: var(--surface-2); color: var(--text); }
+  .history-item.active{ background: var(--surface-3); color: var(--text); }
+  .history-item.active::before{
+    content: ""; position: absolute; left: 0; top: 20%; bottom: 20%;
+    width: 3px; border-radius: 3px;
+    background: var(--grad);
+  }
+  .h-dot{
+    width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0;
+  }
+  .h-text{
+    flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    font-family: var(--font-mono); font-size: 12px;
+    min-width: 0;
+  }
+
+  .h-delete{
+    background: transparent; border: none; cursor: pointer;
+    color: var(--text-mute);
+    width: 24px; height: 24px;
+    border-radius: 6px;
+    display: grid; place-items: center;
+    opacity: 0; transform: translateX(4px);
+    transition: opacity .15s, transform .15s, background .15s, color .15s;
+    flex-shrink: 0;
+  }
+  .h-delete svg{ width: 14px; height: 14px; }
+  .h-delete:hover{ background: rgba(242, 104, 92, 0.15); color: var(--complex); }
+  .history-item:hover .h-delete,
+  .history-item.active .h-delete,
+  .h-delete:focus-visible{
+    opacity: 1; transform: translateX(0);
+  }
+  .history-item.deleting{
+    opacity: 0; transform: translateX(-20px);
+    transition: opacity .2s, transform .2s;
+    pointer-events: none;
+  }
+  /* On touch devices there is no hover — keep delete visible */
+  @media (hover: none){
+    .h-delete{ opacity: 1; transform: none; }
+  }
+
+  .history-empty{
+    padding: 20px 12px;
+    font-family: var(--font-mono); font-size: 12px;
+    color: var(--text-mute); text-align: center;
+    line-height: 1.6;
+  }
+
+  .sidebar-footer{
+    padding: 12px;
+    border-top: 1px solid var(--border);
+    display: flex; align-items: center; gap: 10px;
+  }
+  .avatar{
+    width: 32px; height: 32px; border-radius: 50%;
+    background: var(--grad);
+    display: grid; place-items: center;
+    font-family: var(--font-display); font-weight: 700; font-size: 13px;
+    color: #0d0a26;
+    flex-shrink: 0;
+  }
+  .user-name{
+    flex: 1; font-size: 13px; font-weight: 500; color: var(--text);
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+
+  /* ---- Main content ---- */
+  .main{
+    display: flex; flex-direction: column;
+    height: 100%;
+    overflow: hidden;
+    min-width: 0;
+  }
+
+  .topbar{
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 12px;
+    padding: 14px clamp(16px, 3vw, 32px);
+    border-bottom: 1px solid var(--border);
+    background: rgba(6, 6, 15, 0.4);
+    backdrop-filter: blur(12px);
+  }
+  .topbar h1{
+    font-family: var(--font-display); font-weight: 600; font-size: 15px;
+    color: var(--text);
+    display: flex; align-items: center; gap: 10px;
+  }
+  .topbar-badge{
+    padding: 3px 10px;
+    font-family: var(--font-mono); font-size: 10.5px;
+    color: var(--accent-2);
+    background: rgba(34, 211, 238, 0.1);
+    border: 1px solid rgba(34, 211, 238, 0.25);
+    border-radius: 100px;
+    letter-spacing: 0.08em;
+  }
+
+  .topbar-right{ display: flex; align-items: center; gap: 10px; }
+
+  #theme-toggle{
+    width: 34px; height: 34px;
+    border-radius: 50%;
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    color: var(--text-dim);
+    cursor: pointer;
+    display: grid; place-items: center;
+    padding: 0; margin: 0; box-shadow: none;
+    backdrop-filter: blur(10px);
+    transition: color .15s, background .15s, border-color .15s;
+  }
+  #theme-toggle:hover:not(:disabled){
+    color: var(--accent-2);
+    border-color: var(--accent-2);
+    background: var(--surface-2);
+    transform: none; box-shadow: none;
+  }
+  #theme-toggle svg{ width: 16px; height: 16px; }
+  #theme-toggle .icon-midnight{ display: none; }
+  [data-theme="midnight"] #theme-toggle .icon-aurora{ display: none; }
+  [data-theme="midnight"] #theme-toggle .icon-midnight{ display: block; }
+
+  .topbar-user{
+    display: none;
+    align-items: center; gap: 8px;
+    padding: 4px 4px 4px 10px;
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    border-radius: 100px;
+    backdrop-filter: blur(10px);
+  }
+  .topbar-user.visible{ display: inline-flex; }
+  .topbar-user .avatar-sm{
+    width: 26px; height: 26px; border-radius: 50%;
+    background: var(--grad);
+    display: grid; place-items: center;
+    font-family: var(--font-display); font-weight: 700; font-size: 12px;
+    color: #0d0a26;
+    flex-shrink: 0;
+  }
+  .topbar-user .name{
+    font-size: 13px; color: var(--text);
+    max-width: 140px;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .topbar-user #topbar-logout-btn{
+    padding: 0; margin: 0; box-shadow: none;
+    width: 28px; height: 28px; border-radius: 50%;
+    background: transparent; border: none;
+    color: var(--text-dim); cursor: pointer;
+    display: grid; place-items: center;
+    transition: color .15s, background .15s;
+  }
+  .topbar-user #topbar-logout-btn:hover:not(:disabled){
+    background: rgba(242, 104, 92, 0.15);
+    color: var(--complex);
+    transform: none; box-shadow: none;
+  }
+  .topbar-user #topbar-logout-btn svg{ width: 14px; height: 14px; }
+  @media (max-width: 520px){
+    .topbar-user .name{ display: none; }
+    .topbar-user{ padding: 4px; }
+  }
+
+  .mobile-toggle{ display: none; }
+
+  .results{
+    flex: 1;
+    overflow-y: auto;
+    padding: clamp(20px, 3vw, 32px) clamp(20px, 3vw, 32px) 0;
+    scrollbar-width: thin;
+    scrollbar-color: var(--surface-3) transparent;
+    min-height: 0;
+  }
+  .results::-webkit-scrollbar{ width: 8px; }
+  .results::-webkit-scrollbar-thumb{ background: var(--surface-3); border-radius: 8px; }
+
+  .results-inner{
+    max-width: 1080px; margin: 0 auto;
+    display: flex; flex-direction: column;
+    gap: 20px;
+    padding-bottom: 20px;
+  }
+
+  .empty-state{
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    min-height: 60vh;
+    text-align: center;
+    padding: 20px;
+  }
+  .empty-state .glyph{
+    width: 72px; height: 72px; margin-bottom: 22px;
+    border-radius: 20px;
+    background: var(--grad);
+    box-shadow: 0 12px 40px rgba(139, 92, 246, 0.35);
+    display: grid; place-items: center;
+    color: #0d0a26;
+  }
+  .empty-state .glyph svg{ width: 34px; height: 34px; }
+  .empty-state h2{
+    font-family: var(--font-display); font-weight: 700;
+    font-size: clamp(22px, 3.2vw, 28px);
+    letter-spacing: -0.01em;
+    margin-bottom: 8px;
+  }
+  .empty-state .empty-sub{
+    color: var(--text-dim);
+    font-size: 14px;
+    max-width: 420px;
+    line-height: 1.55;
+  }
+  .empty-state.hidden{ display: none; }
+
+  /* Composer docked at the bottom */
+  .composer-dock{
+    flex-shrink: 0;
+    padding: 14px clamp(20px, 3vw, 32px) clamp(16px, 3vw, 24px);
+    border-top: 1px solid var(--border);
+    background: rgba(6, 6, 15, 0.55);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+  }
+  .composer-dock-inner{
+    max-width: 1080px; margin: 0 auto;
+  }
+  .composer{ padding: 14px; }
+  .composer textarea{ min-height: 200px; }
+
+  #features-toggle{
+    padding: 11px 18px;
+    background: var(--surface-2);
+    color: var(--text);
+    border: 1px solid var(--border-strong);
+    border-radius: 10px;
+    font-family: var(--font-display); font-weight: 600; font-size: 13px;
+    cursor: pointer;
+    display: none;
+    align-items: center; gap: 8px;
+    transition: background .15s, border-color .15s, color .15s;
+  }
+  #features-toggle.visible{ display: inline-flex; }
+  #features-toggle:hover{ border-color: var(--accent-2); color: var(--accent-2); background: rgba(34, 211, 238, 0.08); }
+  #features-toggle.active{
+    background: rgba(34, 211, 238, 0.12);
+    border-color: var(--accent-2);
+    color: var(--accent-2);
+  }
+  #features-toggle svg{ width: 14px; height: 14px; }
+
+  .composer-actions{ display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+  .panel{
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: clamp(18px, 2.5vw, 24px);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+  }
 
   .panel-label{
-    font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.16em; color: var(--ink-cyan);
-    text-transform: uppercase; display: flex; align-items: center; gap: 8px; margin-bottom: 16px;
+    font-family: var(--font-mono); font-size: 11px;
+    letter-spacing: 0.14em; color: var(--accent-2);
+    text-transform: uppercase;
+    display: flex; align-items: center; gap: 8px;
+    margin-bottom: 14px;
   }
-  .panel-label::before{ content: ''; width: 6px; height: 6px; background: var(--ink-cyan); border-radius: 50%; box-shadow: 0 0 8px var(--ink-cyan); }
+  .panel-label::before{
+    content: ''; width: 6px; height: 6px; background: var(--accent-2);
+    border-radius: 50%; box-shadow: 0 0 8px var(--accent-2);
+  }
 
+  /* Composer (chat-like input) */
+  .composer{
+    position: relative;
+  }
   textarea{
-    width: 100%; min-height: 300px; resize: vertical; background: var(--bg-deep);
-    border: 1px solid var(--grid-line-strong); border-radius: 4px; color: var(--paper);
-    font-family: var(--font-mono); font-size: 13px; line-height: 1.6; padding: 16px; outline: none; tab-size: 4;
+    width: 100%;
+    min-height: 220px;
+    resize: vertical;
+    background: rgba(6, 6, 15, 0.55);
+    border: 1px solid var(--border-strong);
+    border-radius: 12px;
+    color: var(--text);
+    font-family: var(--font-mono); font-size: 13px; line-height: 1.7;
+    padding: 16px;
+    outline: none; tab-size: 4;
+    transition: border-color .15s, box-shadow .15s;
   }
-  textarea::placeholder{ color: #5b7387; }
-  textarea:focus{ border-color: var(--ink-cyan); box-shadow: 0 0 0 3px rgba(111,231,221,0.12); }
-
-  .specimen-meta{ display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 11px; color: var(--paper-dim); margin-top: 10px; }
-
-  button#scan-btn{
-    margin-top: 18px; width: 100%; padding: 14px; background: var(--ink-cyan); color: var(--bg-deep);
-    border: none; border-radius: 4px; font-family: var(--font-display); font-weight: 600; font-size: 14px;
-    letter-spacing: 0.03em; cursor: pointer; transition: box-shadow 0.15s ease;
+  textarea::placeholder{ color: var(--text-mute); }
+  textarea:focus{
+    border-color: var(--accent-1);
+    box-shadow: 0 0 0 3px rgba(167, 139, 250, 0.15);
   }
-  button#scan-btn:hover{ box-shadow: 0 0 0 3px rgba(111,231,221,0.18); }
-  button#scan-btn:disabled{ opacity: 0.5; cursor: progress; }
-  button#scan-btn:focus-visible{ outline: 2px solid var(--paper); outline-offset: 2px; }
 
-  .results-col{ display: flex; flex-direction: column; gap: 20px; }
-  .diagnosis-row{ display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
-  @media (max-width: 560px){ .diagnosis-row{ grid-template-columns: 1fr; } }
+  .composer-bar{
+    display: flex; align-items: center; justify-content: space-between;
+    margin-top: 12px;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .meta{
+    display: flex; gap: 14px;
+    font-family: var(--font-mono); font-size: 11px;
+    color: var(--text-mute);
+  }
+  .meta .kbd{
+    display: inline-block; padding: 2px 6px;
+    background: var(--surface-2); border: 1px solid var(--border);
+    border-radius: 4px;
+    font-size: 10px;
+  }
 
-  .diagnosis-badge{ font-family: var(--font-display); font-weight: 700; font-size: 28px; letter-spacing: -0.01em; text-transform: uppercase; margin: 4px 0 2px; }
-  .diagnosis-sub{ font-family: var(--font-mono); font-size: 12px; color: var(--paper-dim); }
-  .status-empty{ color: var(--paper-dim); font-family: var(--font-mono); font-size: 13px; line-height: 1.7; }
-  .status-empty .ready-dot{ display: inline-block; width: 6px; height: 6px; background: var(--paper-dim); border-radius: 50%; margin-right: 8px; }
+  #scan-btn{
+    padding: 11px 22px;
+    background: var(--grad-btn);
+    color: #ffffff; border: none; border-radius: 10px;
+    font-family: var(--font-display); font-weight: 600; font-size: 13px;
+    cursor: pointer;
+    display: inline-flex; align-items: center; gap: 8px;
+    box-shadow: 0 8px 24px rgba(139, 92, 246, 0.32);
+    transition: transform .15s, box-shadow .2s;
+  }
+  #scan-btn:hover:not(:disabled){ transform: translateY(-1px); box-shadow: 0 12px 30px rgba(139, 92, 246, 0.45); }
+  #scan-btn:disabled{ opacity: 0.5; cursor: progress; transform: none; }
+  #scan-btn svg{ width: 14px; height: 14px; }
+
+  /* Diagnosis */
+  .diagnosis-row{
+    display: grid; grid-template-columns: 1fr 1fr; gap: 18px;
+  }
+  @media (max-width: 640px){ .diagnosis-row{ grid-template-columns: 1fr; } }
+
+  .diagnosis-badge{
+    font-family: var(--font-display); font-weight: 700;
+    font-size: clamp(24px, 4vw, 32px);
+    letter-spacing: -0.01em; text-transform: uppercase;
+    margin: 4px 0 4px;
+  }
+  .diagnosis-sub{
+    font-family: var(--font-mono); font-size: 12px;
+    color: var(--text-dim);
+  }
+  .status-empty{
+    color: var(--text-dim);
+    font-family: var(--font-mono); font-size: 13px; line-height: 1.7;
+  }
+  .status-empty .ready-dot{
+    display: inline-block; width: 6px; height: 6px;
+    background: var(--accent-2); border-radius: 50%;
+    margin-right: 8px;
+    box-shadow: 0 0 8px var(--accent-2);
+    animation: pulse 2s ease-in-out infinite;
+  }
+  @keyframes pulse{ 0%,100%{opacity:1} 50%{opacity:.4} }
 
   canvas#gaugeChart{ max-height: 160px; }
   .gauge-wrap{ position: relative; display: flex; justify-content: center; }
-  .gauge-center{ position: absolute; top: 58%; left: 50%; transform: translate(-50%, -50%); text-align: center; }
-  .gauge-value{ font-family: var(--font-display); font-size: 24px; font-weight: 700; }
-  .gauge-label{ font-family: var(--font-mono); font-size: 10px; color: var(--paper-dim); letter-spacing: 0.08em; }
+  .gauge-center{
+    position: absolute; top: 58%; left: 50%;
+    transform: translate(-50%, -50%); text-align: center;
+  }
+  .gauge-value{
+    font-family: var(--font-display); font-size: 26px; font-weight: 700;
+  }
+  .gauge-label{
+    font-family: var(--font-mono); font-size: 10px;
+    color: var(--text-dim); letter-spacing: 0.08em;
+  }
 
   #featureChartWrap{ height: 340px; }
 
   .error-box{
-    border: 1px solid var(--complex); background: rgba(242,104,92,0.08); color: #ffd4cf;
-    font-family: var(--font-mono); font-size: 12px; padding: 12px 14px; border-radius: 4px; line-height: 1.6;
+    border: 1px solid rgba(242, 104, 92, 0.5);
+    background: rgba(242, 104, 92, 0.08);
+    color: #ffd4cf;
+    font-family: var(--font-mono); font-size: 12px;
+    padding: 12px 14px; border-radius: 10px;
+    line-height: 1.6;
   }
 
-  /* History panel */
-  .history-panel{ display: flex; flex-direction: column; }
-  .history-list{ display: flex; flex-direction: column; gap: 10px; overflow-y: auto; max-height: 640px; padding-right: 4px; }
-  .history-empty{ font-family: var(--font-mono); font-size: 12px; color: var(--paper-dim); line-height: 1.7; }
-
-  .history-item{
-    background: var(--bg-deep); border: 1px solid var(--grid-line-strong); border-radius: 4px;
-    padding: 12px 14px; cursor: pointer; transition: border-color 0.15s ease, background 0.15s ease;
+  /* --- Sidebar collapse (desktop) --- */
+  .app.sidebar-collapsed{ grid-template-columns: 0 1fr; }
+  .app.sidebar-collapsed .sidebar{
+    transform: translateX(-100%);
+    border-right-color: transparent;
   }
-  .history-item:hover{ border-color: var(--ink-cyan-dim); background: var(--surface-raised); }
-  .history-item.active{ border-color: var(--ink-cyan); }
+  .sidebar{ transition: transform .25s ease; }
 
-  .history-item-top{ display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
-  .history-badge{ font-family: var(--font-display); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: 0.03em; }
-  .history-time{ font-family: var(--font-mono); font-size: 10px; color: var(--paper-dim); }
-  .history-snippet{
-    font-family: var(--font-mono); font-size: 11px; color: var(--paper-dim);
-    white-space: pre; overflow: hidden; text-overflow: ellipsis; display: -webkit-box;
-    -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+  #sidebar-collapse-btn{ display: grid; }
+  #sidebar-open-btn.always-show{ display: grid; }
+
+  /* --- Modal --- */
+  .modal-backdrop{
+    position: fixed; inset: 0; z-index: 40;
+    background: rgba(6, 6, 15, 0.72);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    display: grid; place-items: center;
+    padding: clamp(16px, 3vw, 32px);
+    opacity: 0; pointer-events: none;
+    transition: opacity .18s ease;
+  }
+  .modal-backdrop.open{ opacity: 1; pointer-events: auto; }
+
+  .modal{
+    width: 100%;
+    max-width: 780px;
+    max-height: 82vh;
+    background: linear-gradient(180deg, rgba(24, 20, 55, 0.95), rgba(13, 10, 38, 0.95));
+    border: 1px solid var(--border-strong);
+    border-radius: 18px;
+    padding: 22px;
+    box-shadow: 0 40px 100px rgba(0, 0, 0, 0.6);
+    display: flex; flex-direction: column;
+    transform: translateY(10px) scale(0.98);
+    transition: transform .2s ease;
+  }
+  .modal-backdrop.open .modal{ transform: translateY(0) scale(1); }
+
+  .modal-head{
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+  .modal-head .panel-label{ margin-bottom: 0; }
+  .modal-close{
+    width: 32px; height: 32px;
+    background: var(--surface-2); border: 1px solid var(--border-strong);
+    color: var(--text-dim); border-radius: 8px; cursor: pointer;
+    display: grid; place-items: center;
+    padding: 0; margin: 0; box-shadow: none;
+    transition: color .15s, background .15s;
+  }
+  .modal-close:hover:not(:disabled){
+    color: var(--complex);
+    background: rgba(242, 104, 92, 0.12);
+    transform: none;
+    box-shadow: none;
+  }
+  .modal-close svg{ width: 16px; height: 16px; }
+
+  .modal-body{
+    flex: 1; overflow-y: auto;
+    min-height: 0;
+  }
+  .modal #featureChartWrap{ height: 420px; }
+
+  /* --- Mobile / responsive --- */
+  .backdrop{ display: none; }
+
+  @media (max-width: 860px){
+    .app{ grid-template-columns: 1fr; }
+    .sidebar{
+      position: fixed; top: 0; left: 0; bottom: 0;
+      width: 82vw; max-width: 320px;
+      transform: translateX(-100%);
+      transition: transform .25s ease;
+      z-index: 30;
+      box-shadow: 20px 0 60px rgba(0, 0, 0, 0.5);
+    }
+    .sidebar.open{ transform: translateX(0); }
+    .backdrop{
+      display: block;
+      position: fixed; inset: 0;
+      background: rgba(0, 0, 0, 0.5);
+      backdrop-filter: blur(4px);
+      z-index: 20;
+      opacity: 0; pointer-events: none;
+      transition: opacity .25s;
+    }
+    .backdrop.show{ opacity: 1; pointer-events: auto; }
+    .mobile-toggle{
+      display: grid; place-items: center;
+    }
   }
 
-  #history-refresh{
-    margin-top: 14px; width: 100%; padding: 9px; background: transparent; color: var(--paper-dim);
-    border: 1px solid var(--grid-line-strong); border-radius: 4px; font-family: var(--font-mono);
-    font-size: 11px; letter-spacing: 0.05em; cursor: pointer;
+  @media (prefers-reduced-motion: reduce){
+    *{ transition: none !important; animation: none !important; }
   }
-  #history-refresh:hover{ border-color: var(--ink-cyan-dim); color: var(--ink-cyan); }
-
-  .footer-note{ font-family: var(--font-mono); font-size: 11px; color: var(--paper-dim); text-align: center; margin-top: 24px; line-height: 1.7; }
-
-  @media (prefers-reduced-motion: reduce){ *{ transition: none !important; animation: none !important; } }
 </style>
 </head>
 <body>
-<div class="scan-veil"></div>
+<div class="aurora"></div>
 
-<header>
-  <div class="brand">
-    <span class="brand-mark">CODEAID</span>
-    <div>
-      <h1>Complexity Scanner</h1>
-      <div class="tagline">specimen in → diagnosis out</div>
+<div class="app">
+  <!-- SIDEBAR -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-top">
+      <a href="index.html" class="logo">
+        <span class="logo-dot"><img src="images/logo.png" alt=""></span>
+        <span class="logo-text">CodeIQ</span>
+      </a>
+      <button class="icon-btn" id="sidebar-collapse-btn" title="Collapse sidebar">
+        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 19l-7-7 7-7M19 19l-7-7 7-7"/></svg>
+      </button>
     </div>
-  </div>
-  <div class="user-row">
-    <span id="whoami">—</span>
-    <button id="logout-btn">Sign out</button>
-  </div>
-</header>
 
-<main>
-  <!-- LEFT: specimen input -->
-  <section class="panel">
-    <div class="panel-label">Specimen</div>
-    <textarea id="code-input" spellcheck="false" placeholder="def example(n):&#10;    if n &lt;= 1:&#10;        return n&#10;    return example(n-1) + example(n-2)"></textarea>
-    <div class="specimen-meta">
-      <span id="line-count">0 lines</span>
-      <span id="char-count">0 chars</span>
+    <button class="new-scan-btn" id="new-scan-btn">
+      <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+      New scan
+    </button>
+
+    <div class="history-search-wrap">
+      <svg class="search-icon" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" stroke-linecap="round" stroke-linejoin="round"/><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35"/></svg>
+      <input id="history-search" type="text" placeholder="Search history…" spellcheck="false" autocomplete="off">
+      <button id="history-search-clear" type="button" title="Clear" aria-label="Clear search">
+        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+      </button>
     </div>
-    <button id="scan-btn">Run Scan</button>
-  </section>
 
-  <!-- MIDDLE: results -->
-  <section class="results-col">
-    <div class="panel diagnosis-row" id="diagnosis-panel">
-      <div>
-        <div class="panel-label">Diagnosis</div>
-        <div id="diagnosis-content">
-          <div class="status-empty"><span class="ready-dot"></span>Awaiting specimen. Paste code and run a scan.</div>
+    <div class="history-scroll" id="history-scroll">
+      <div class="history-empty">Loading history…</div>
+    </div>
+
+    <div class="sidebar-footer">
+      <div class="avatar" id="avatar">?</div>
+      <div class="user-name" id="whoami">—</div>
+      <button class="icon-btn" id="logout-btn" title="Sign out">
+        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
+      </button>
+    </div>
+  </aside>
+
+  <!-- BACKDROP for mobile drawer -->
+  <div class="backdrop" id="backdrop"></div>
+
+  <!-- MAIN -->
+  <main class="main">
+    <div class="topbar">
+      <div style="display:flex; align-items:center; gap:12px;">
+        <button class="icon-btn" id="sidebar-open-btn" title="Open sidebar" style="display:none;">
+          <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
+        </button>
+        <h1>Complexity Scanner <span class="topbar-badge">BETA</span></h1>
+      </div>
+      <div class="topbar-right">
+        <button id="theme-toggle" type="button" title="Switch theme" aria-label="Switch theme">
+          <svg class="icon-aurora" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
+          <svg class="icon-midnight" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" stroke-linecap="round" stroke-linejoin="round"/><path stroke-linecap="round" stroke-linejoin="round" d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+        </button>
+        <div class="topbar-user" id="topbar-user">
+          <div class="avatar-sm" id="topbar-avatar">?</div>
+          <div class="name" id="topbar-name">—</div>
+          <button id="topbar-logout-btn" title="Sign out" aria-label="Sign out">
+            <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
+          </button>
         </div>
       </div>
-      <div>
-        <div class="panel-label">Confidence</div>
-        <div class="gauge-wrap">
-          <canvas id="gaugeChart"></canvas>
-          <div class="gauge-center" id="gauge-center" style="display:none;">
-            <div class="gauge-value" id="gauge-value">—</div>
-            <div class="gauge-label">CONFIDENCE</div>
+    </div>
+
+    <!-- Results (top, scrollable) — shows empty state until first scan -->
+    <div class="results">
+      <div class="results-inner">
+
+        <div class="empty-state" id="empty-state">
+          <div class="glyph">
+            <svg fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
           </div>
+          <h2>Ready when you are</h2>
+          <p class="empty-sub">Paste some Python below and hit <b>Run Scan</b> to see the complexity verdict, confidence, and the features the model used.</p>
         </div>
+
+        <!-- Diagnosis + Confidence (hidden until first scan) -->
+        <section class="panel result-panel" id="diagnosis-panel" style="display:none;">
+          <div class="diagnosis-row">
+            <div>
+              <div class="panel-label">Diagnosis</div>
+              <div id="diagnosis-content">
+                <div class="status-empty"><span class="ready-dot"></span>Awaiting code. Paste a snippet and run a scan.</div>
+              </div>
+            </div>
+            <div>
+              <div class="panel-label">Confidence</div>
+              <div class="gauge-wrap">
+                <canvas id="gaugeChart"></canvas>
+                <div class="gauge-center" id="gauge-center" style="display:none;">
+                  <div class="gauge-value" id="gauge-value">—</div>
+                  <div class="gauge-label">CONFIDENCE</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
       </div>
     </div>
 
-    <div class="panel">
-      <div class="panel-label">Feature Readout</div>
+    <!-- Composer docked at the bottom -->
+    <div class="composer-dock">
+      <div class="composer-dock-inner">
+        <section class="panel composer">
+          <textarea id="code-input" spellcheck="false" placeholder="# paste some Python here…&#10;def example(n):&#10;    if n <= 1:&#10;        return n&#10;    return example(n-1) + example(n-2)"></textarea>
+          <div class="composer-bar">
+            <div class="meta">
+              <span id="line-count">0 lines</span>
+              <span id="char-count">0 chars</span>
+              <span><span class="kbd">Ctrl</span> + <span class="kbd">↵</span> to scan</span>
+            </div>
+            <div class="composer-actions">
+              <button id="features-toggle" type="button" title="Show model features">
+                <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 3h7v7H3zM14 3h7v7h-7zM14 14h7v7h-7zM3 14h7v7H3z"/></svg>
+                <span id="features-toggle-label">Show Features</span>
+              </button>
+              <button id="scan-btn">
+                <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+                Run Scan
+              </button>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- Features modal (opened via the Show Features button in the composer) -->
+<div class="modal-backdrop" id="features-modal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="features-modal-title">
+    <div class="modal-head">
+      <div class="panel-label" id="features-modal-title">Feature Readout</div>
+      <button class="modal-close" id="features-modal-close" title="Close" aria-label="Close">
+        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
       <div id="featureChartWrap"><canvas id="featureChart"></canvas></div>
     </div>
-  </section>
-
-  <!-- RIGHT: history -->
-  <section class="panel history-panel">
-    <div class="panel-label">History</div>
-    <div class="history-list" id="history-list">
-      <div class="history-empty">No scans yet.</div>
-    </div>
-    <button id="history-refresh">Refresh</button>
-  </section>
-</main>
-
-<div class="footer-note">Every scan you run is saved to your account's history automatically.</div>
+  </div>
+</div>
 
 <script>
+/* ---- theme (apply before rest of script so nothing flickers) ---- */
+const savedTheme = localStorage.getItem('codeaid_theme');
+if(savedTheme === 'midnight'){
+  document.documentElement.setAttribute('data-theme', 'midnight');
+}
+
 const API_BASE = localStorage.getItem('codeaid_api_base') || 'http://127.0.0.1:5000';
 
 const codeInput = document.getElementById('code-input');
@@ -240,30 +906,197 @@ const scanBtn = document.getElementById('scan-btn');
 const diagnosisContent = document.getElementById('diagnosis-content');
 const gaugeCenter = document.getElementById('gauge-center');
 const gaugeValue = document.getElementById('gauge-value');
-const historyList = document.getElementById('history-list');
+const historyScroll = document.getElementById('history-scroll');
+const historySearch = document.getElementById('history-search');
+const historySearchClear = document.getElementById('history-search-clear');
 const whoami = document.getElementById('whoami');
+const avatar = document.getElementById('avatar');
+const sidebar = document.getElementById('sidebar');
+const backdrop = document.getElementById('backdrop');
+const topbarAvatar = document.getElementById('topbar-avatar');
+const topbarName = document.getElementById('topbar-name');
+const topbarUser = document.getElementById('topbar-user');
+const topbarLogoutBtn = document.getElementById('topbar-logout-btn');
+const themeToggle = document.getElementById('theme-toggle');
+
+themeToggle.addEventListener('click', () => {
+  const isMidnight = document.documentElement.getAttribute('data-theme') === 'midnight';
+  if(isMidnight){
+    document.documentElement.removeAttribute('data-theme');
+    localStorage.setItem('codeaid_theme', 'aurora');
+  }else{
+    document.documentElement.setAttribute('data-theme', 'midnight');
+    localStorage.setItem('codeaid_theme', 'midnight');
+  }
+  // Recolor the charts to match the new theme if they're on screen.
+  if(gaugeChart && diagnosisPanel.style.display !== 'none'){
+    const label = document.querySelector('.diagnosis-badge')?.textContent?.trim();
+    const conf = gaugeChart.data.datasets[0].data[0] / 100;
+    if(label) renderGauge(conf, colorFor(label));
+  }
+  if(currentFeatures && featuresModal.classList.contains('open')){
+    renderFeatures(currentFeatures);
+  }
+});
 
 const complexityColors = { simple: '#52d68a', moderate: '#f5b34d', complex: '#f2685c' };
-function colorFor(label){ return complexityColors[String(label || '').toLowerCase()] || '#6fe7dd'; }
+function colorFor(label){ return complexityColors[String(label || '').toLowerCase()] || '#22d3ee'; }
 
-// --- auth guard ---
+const emptyState = document.getElementById('empty-state');
+const diagnosisPanel = document.getElementById('diagnosis-panel');
+const resultsScroll = document.querySelector('.results');
+const featuresToggle = document.getElementById('features-toggle');
+const featuresToggleLabel = document.getElementById('features-toggle-label');
+const featuresModal = document.getElementById('features-modal');
+const featuresModalClose = document.getElementById('features-modal-close');
+
+let currentFeatures = null;
+
+function showResults(){
+  emptyState.classList.add('hidden');
+  diagnosisPanel.style.display = '';
+  featuresToggle.classList.add('visible');
+}
+
+function hideResults(){
+  emptyState.classList.remove('hidden');
+  diagnosisPanel.style.display = 'none';
+  featuresToggle.classList.remove('visible');
+  featuresToggle.classList.remove('active');
+  featuresToggleLabel.textContent = 'Show Features';
+  closeFeaturesModal();
+  currentFeatures = null;
+}
+
+function openFeaturesModal(){
+  if(!currentFeatures) return;
+  featuresModal.classList.add('open');
+  featuresToggle.classList.add('active');
+  featuresToggleLabel.textContent = 'Hide Features';
+  document.body.style.overflow = 'hidden';
+  // Re-render the chart into the modal-mounted canvas (guarantees correct sizing).
+  requestAnimationFrame(() => renderFeatures(currentFeatures));
+}
+function closeFeaturesModal(){
+  featuresModal.classList.remove('open');
+  featuresToggle.classList.remove('active');
+  featuresToggleLabel.textContent = 'Show Features';
+  document.body.style.overflow = '';
+}
+featuresToggle.addEventListener('click', () => {
+  if(featuresModal.classList.contains('open')) closeFeaturesModal();
+  else openFeaturesModal();
+});
+featuresModalClose.addEventListener('click', closeFeaturesModal);
+featuresModal.addEventListener('click', (e) => {
+  // Click on the backdrop (not inside .modal) closes.
+  if(e.target === featuresModal) closeFeaturesModal();
+});
+document.addEventListener('keydown', (e) => {
+  if(e.key === 'Escape' && featuresModal.classList.contains('open')) closeFeaturesModal();
+});
+
+/* ---- sidebar collapse (persisted) ---- */
+const app = document.querySelector('.app');
+const sidebarCollapseBtn = document.getElementById('sidebar-collapse-btn');
+const sidebarOpenBtnDesktop = document.getElementById('sidebar-open-btn');
+
+function setSidebarCollapsed(on, persist = true){
+  app.classList.toggle('sidebar-collapsed', on);
+  if(window.matchMedia('(min-width: 861px)').matches){
+    sidebarOpenBtnDesktop.style.display = on ? 'grid' : 'none';
+  }
+  if(persist) localStorage.setItem('codeaid_sidebar_collapsed', on ? '1' : '0');
+  syncTopbarUserVisibility();
+}
+sidebarCollapseBtn.addEventListener('click', () => {
+  const collapsed = !app.classList.contains('sidebar-collapsed');
+  setSidebarCollapsed(collapsed);
+});
+// Restore persisted state on load (desktop only — mobile always uses the drawer)
+if(window.matchMedia('(min-width: 861px)').matches){
+  setSidebarCollapsed(localStorage.getItem('codeaid_sidebar_collapsed') === '1', false);
+}
+// On mobile the hamburger opens the drawer; on desktop it opens the collapsed sidebar.
+window.addEventListener('resize', () => {
+  const desktop = window.matchMedia('(min-width: 861px)').matches;
+  if(desktop){
+    sidebarOpenBtnDesktop.style.display = app.classList.contains('sidebar-collapsed') ? 'grid' : 'none';
+  }else{
+    sidebarOpenBtnDesktop.style.display = 'grid';
+  }
+  syncTopbarUserVisibility();
+});
+if(!window.matchMedia('(min-width: 861px)').matches){
+  sidebarOpenBtnDesktop.style.display = 'grid';
+}
+syncTopbarUserVisibility();
+
+/* ---- auth guard ---- */
 (async () => {
   try{
     const res = await fetch(`${API_BASE}/me`, { credentials: 'include' });
     if(!res.ok){ window.location.href = 'login.html'; return; }
     const data = await res.json();
+    const initial = (data.username || '?').slice(0, 1).toUpperCase();
     whoami.textContent = data.username;
+    avatar.textContent = initial;
+    topbarName.textContent = data.username;
+    topbarAvatar.textContent = initial;
     loadHistory();
-  }catch(_e){
-    window.location.href = 'login.html';
-  }
+  }catch(_e){ window.location.href = 'login.html'; }
 })();
 
-document.getElementById('logout-btn').addEventListener('click', async () => {
+async function doLogout(){
   await fetch(`${API_BASE}/logout`, { method: 'POST', credentials: 'include' });
   window.location.href = 'login.html';
+}
+topbarLogoutBtn.addEventListener('click', doLogout);
+
+function syncTopbarUserVisibility(){
+  const desktop = window.matchMedia('(min-width: 861px)').matches;
+  const sidebarVisible = desktop
+    ? !app.classList.contains('sidebar-collapsed')
+    : sidebar.classList.contains('open');
+  topbarUser.classList.toggle('visible', !sidebarVisible);
+}
+
+/* ---- sidebar (mobile drawer + desktop uncollapse) ---- */
+sidebarOpenBtnDesktop.addEventListener('click', () => {
+  const desktop = window.matchMedia('(min-width: 861px)').matches;
+  if(desktop){
+    setSidebarCollapsed(false);
+  }else{
+    sidebar.classList.add('open');
+    backdrop.classList.add('show');
+    syncTopbarUserVisibility();
+  }
+});
+function closeSidebar(){
+  sidebar.classList.remove('open');
+  backdrop.classList.remove('show');
+  syncTopbarUserVisibility();
+}
+backdrop.addEventListener('click', closeSidebar);
+
+/* ---- logout (sidebar footer) ---- */
+document.getElementById('logout-btn').addEventListener('click', doLogout);
+
+/* ---- new scan ---- */
+document.getElementById('new-scan-btn').addEventListener('click', () => {
+  codeInput.value = '';
+  codeInput.dispatchEvent(new Event('input'));
+  diagnosisContent.innerHTML = `<div class="status-empty"><span class="ready-dot"></span>Awaiting code. Paste a snippet and run a scan.</div>`;
+  gaugeCenter.style.display = 'none';
+  if(gaugeChart){ gaugeChart.destroy(); gaugeChart = null; }
+  if(featureChart){ featureChart.destroy(); featureChart = null; }
+  document.querySelectorAll('.history-item').forEach(n => n.classList.remove('active'));
+  hideResults();
+  codeInput.focus();
+  closeSidebar();
 });
 
+/* ---- code editor stats ---- */
 codeInput.addEventListener('input', () => {
   const text = codeInput.value;
   lineCount.textContent = (text === '' ? 0 : text.split('\n').length) + ' lines';
@@ -298,15 +1131,20 @@ function renderFeatures(features){
 
   const ctx = document.getElementById('featureChart').getContext('2d');
   if(featureChart) featureChart.destroy();
+
+  const gradient = ctx.createLinearGradient(0, 0, 400, 0);
+  gradient.addColorStop(0, 'rgba(167, 139, 250, 0.75)');
+  gradient.addColorStop(1, 'rgba(34, 211, 238, 0.75)');
+
   featureChart = new Chart(ctx, {
     type: 'bar',
-    data: { labels, datasets: [{ data: values, backgroundColor: 'rgba(111, 231, 221, 0.55)', hoverBackgroundColor: 'rgba(111, 231, 221, 0.85)', borderRadius: 3, barThickness: 14 }] },
+    data: { labels, datasets: [{ data: values, backgroundColor: gradient, hoverBackgroundColor: 'rgba(236, 72, 153, 0.85)', borderRadius: 4, barThickness: 14 }] },
     options: {
       indexAxis: 'y', responsive: true, maintainAspectRatio: false,
       plugins: { legend: { display: false } },
       scales: {
-        x: { grid: { color: 'rgba(140,200,220,0.08)' }, ticks: { color: '#a9bccb', font: { family: 'IBM Plex Mono', size: 10 } } },
-        y: { grid: { display: false }, ticks: { color: '#eef0e6', font: { family: 'IBM Plex Mono', size: 10 } } }
+        x: { grid: { color: 'rgba(140,200,220,0.08)' }, ticks: { color: '#9ca3c4', font: { family: 'JetBrains Mono', size: 10 } } },
+        y: { grid: { display: false }, ticks: { color: '#f4f4ff', font: { family: 'JetBrains Mono', size: 10 } } }
       }
     }
   });
@@ -328,11 +1166,17 @@ function renderError(message){
 
 async function runScan(){
   const code = codeInput.value.trim();
-  if(!code){ renderError('no specimen provided. paste some python code first.'); return; }
+  if(!code){
+    showResults();
+    renderError('no code provided. paste some Python first.');
+    return;
+  }
 
   scanBtn.disabled = true;
-  scanBtn.textContent = 'Scanning…';
+  scanBtn.innerHTML = 'Scanning…';
+  showResults();
   diagnosisContent.innerHTML = `<div class="status-empty"><span class="ready-dot"></span>Running feature extraction…</div>`;
+  resultsScroll.scrollTop = 0;
 
   try{
     const res = await fetch(`${API_BASE}/predict`, {
@@ -353,69 +1197,189 @@ async function runScan(){
 
     renderDiagnosis(data.complexity, data.confidence);
     renderGauge(data.confidence, colorFor(data.complexity));
-    if(data.features) renderFeatures(data.features);
+    currentFeatures = data.features || null;
     loadHistory();
 
   }catch(err){
     renderError(`could not reach API at ${API_BASE}. ${err.message}`);
   }finally{
     scanBtn.disabled = false;
-    scanBtn.textContent = 'Run Scan';
+    scanBtn.innerHTML = `
+      <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+      Run Scan`;
   }
 }
 
-function timeAgo(iso){
-  const diffMs = Date.now() - new Date(iso).getTime();
-  const mins = Math.round(diffMs / 60000);
-  if(mins < 1) return 'just now';
-  if(mins < 60) return `${mins}m ago`;
-  const hrs = Math.round(mins / 60);
-  if(hrs < 24) return `${hrs}h ago`;
-  return `${Math.round(hrs / 24)}d ago`;
+/* ---- history rendering ---- */
+function bucketFor(iso){
+  const now = new Date();
+  const then = new Date(iso);
+  const startOfDay = d => { const x = new Date(d); x.setHours(0,0,0,0); return x; };
+  const diffDays = Math.floor((startOfDay(now) - startOfDay(then)) / 86400000);
+  if(diffDays <= 0) return 'Today';
+  if(diffDays === 1) return 'Yesterday';
+  if(diffDays <= 7) return 'Previous 7 days';
+  if(diffDays <= 30) return 'Previous 30 days';
+  return 'Older';
 }
+
+function firstMeaningfulLine(code){
+  const line = (code || '').split('\n').find(l => l.trim().length > 0) || code || '';
+  return line.trim().slice(0, 50);
+}
+
+function filterHistory(){
+  const q = historySearch.value.trim().toLowerCase();
+  historySearchClear.classList.toggle('visible', q.length > 0);
+
+  // If the empty-state placeholder is showing (no history at all), don't touch it.
+  const items = historyScroll.querySelectorAll('.history-item');
+  if(items.length === 0) return;
+
+  let visibleCount = 0;
+  items.forEach(item => {
+    const hit = q === '' || (item.dataset.search || '').includes(q);
+    item.classList.toggle('filtered-out', !hit);
+    if(hit) visibleCount++;
+  });
+
+  historyScroll.querySelectorAll('.history-group').forEach(group => {
+    const anyVisible = group.querySelector('.history-item:not(.filtered-out)');
+    group.classList.toggle('filtered-empty', !anyVisible);
+  });
+
+  let noMatches = historyScroll.querySelector('.search-empty');
+  if(visibleCount === 0 && q !== ''){
+    if(!noMatches){
+      noMatches = document.createElement('div');
+      noMatches.className = 'search-empty';
+      noMatches.textContent = 'No scans match your search.';
+      historyScroll.appendChild(noMatches);
+    }
+    noMatches.classList.remove('hidden');
+  }else if(noMatches){
+    noMatches.classList.add('hidden');
+  }
+}
+
+historySearch.addEventListener('input', filterHistory);
+historySearchClear.addEventListener('click', () => {
+  historySearch.value = '';
+  filterHistory();
+  historySearch.focus();
+});
 
 async function loadHistory(){
   try{
-    const res = await fetch(`${API_BASE}/history?limit=50`, { credentials: 'include' });
+    const res = await fetch(`${API_BASE}/history?limit=100`, { credentials: 'include' });
     if(res.status === 401){ window.location.href = 'login.html'; return; }
     const data = await res.json();
 
     if(!data.history || data.history.length === 0){
-      historyList.innerHTML = `<div class="history-empty">No scans yet. Run one to see it here.</div>`;
+      historyScroll.innerHTML = `<div class="history-empty">No scans yet.<br>Click <b>New scan</b> to run one.</div>`;
       return;
     }
 
-    historyList.innerHTML = '';
+    const groups = {};
     data.history.forEach(item => {
-      const el = document.createElement('div');
-      el.className = 'history-item';
-      el.innerHTML = `
-        <div class="history-item-top">
-          <span class="history-badge" style="color:${colorFor(item.complexity)}">${item.complexity}</span>
-          <span class="history-time">${timeAgo(item.created_at)}</span>
-        </div>
-        <div class="history-snippet">${item.code.slice(0, 90).replace(/</g, '&lt;')}</div>
-      `;
-      el.addEventListener('click', () => {
-        document.querySelectorAll('.history-item').forEach(n => n.classList.remove('active'));
-        el.classList.add('active');
-        codeInput.value = item.code;
-        codeInput.dispatchEvent(new Event('input'));
-        renderDiagnosis(item.complexity, item.confidence);
-        renderGauge(item.confidence, colorFor(item.complexity));
-        renderFeatures(item.features);
-      });
-      historyList.appendChild(el);
+      const b = bucketFor(item.created_at);
+      (groups[b] = groups[b] || []).push(item);
     });
+
+    const order = ['Today', 'Yesterday', 'Previous 7 days', 'Previous 30 days', 'Older'];
+    historyScroll.innerHTML = '';
+    order.forEach(label => {
+      if(!groups[label]) return;
+      const groupEl = document.createElement('div');
+      groupEl.className = 'history-group';
+      groupEl.innerHTML = `<div class="history-group-label">${label}</div>`;
+      groups[label].forEach(item => {
+        const el = document.createElement('div');
+        el.className = 'history-item';
+        el.dataset.id = item.id;
+        el.dataset.search = `${item.code} ${item.complexity}`.toLowerCase();
+        const preview = firstMeaningfulLine(item.code) || '(empty)';
+        el.innerHTML = `
+          <span class="h-dot" style="background:${colorFor(item.complexity)};box-shadow:0 0 8px ${colorFor(item.complexity)}"></span>
+          <span class="h-text" title="${preview.replace(/"/g, '&quot;')}">${preview.replace(/</g, '&lt;')}</span>
+          <button class="h-delete" title="Delete scan" aria-label="Delete scan">
+            <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6M1 7h22M9 7V4a1 1 0 011-1h4a1 1 0 011 1v3"/></svg>
+          </button>
+        `;
+        el.addEventListener('click', (e) => {
+          if(e.target.closest('.h-delete')) return;
+          document.querySelectorAll('.history-item').forEach(n => n.classList.remove('active'));
+          el.classList.add('active');
+          codeInput.value = item.code;
+          codeInput.dispatchEvent(new Event('input'));
+          showResults();
+          renderDiagnosis(item.complexity, item.confidence);
+          renderGauge(item.confidence, colorFor(item.complexity));
+          currentFeatures = item.features || null;
+          if(featuresModal.classList.contains('open')) renderFeatures(currentFeatures);
+          resultsScroll.scrollTop = 0;
+          closeSidebar();
+        });
+        el.querySelector('.h-delete').addEventListener('click', async (e) => {
+          e.stopPropagation();
+          await deleteHistoryItem(item.id, el);
+        });
+        groupEl.appendChild(el);
+      });
+      historyScroll.appendChild(groupEl);
+    });
+
+    // Re-apply any active filter after re-render.
+    if(historySearch.value.trim() !== '') filterHistory();
   }catch(err){
-    historyList.innerHTML = `<div class="history-empty">Could not load history.</div>`;
+    historyScroll.innerHTML = `<div class="history-empty">Could not load history.</div>`;
   }
 }
 
-document.getElementById('history-refresh').addEventListener('click', loadHistory);
+async function deleteHistoryItem(id, el){
+  const btn = el.querySelector('.h-delete');
+  btn.disabled = true;
+  try{
+    const res = await fetch(`${API_BASE}/history/${id}`, {
+      method: 'DELETE',
+      credentials: 'include'
+    });
+    if(res.status === 401){ window.location.href = 'login.html'; return; }
+    if(!res.ok){
+      btn.disabled = false;
+      return;
+    }
+    const wasActive = el.classList.contains('active');
+    el.classList.add('deleting');
+    setTimeout(() => {
+      const group = el.parentElement;
+      el.remove();
+      if(group && group.classList.contains('history-group') &&
+         group.querySelectorAll('.history-item').length === 0){
+        group.remove();
+      }
+      if(historyScroll.querySelectorAll('.history-item').length === 0){
+        historyScroll.innerHTML = `<div class="history-empty">No scans yet.<br>Click <b>New scan</b> to run one.</div>`;
+      }
+      if(wasActive){
+        codeInput.value = '';
+        codeInput.dispatchEvent(new Event('input'));
+        diagnosisContent.innerHTML = `<div class="status-empty"><span class="ready-dot"></span>Awaiting code. Paste a snippet and run a scan.</div>`;
+        gaugeCenter.style.display = 'none';
+        if(gaugeChart){ gaugeChart.destroy(); gaugeChart = null; }
+        if(featureChart){ featureChart.destroy(); featureChart = null; }
+        hideResults();
+      }
+    }, 200);
+  }catch(_err){
+    btn.disabled = false;
+  }
+}
 
 scanBtn.addEventListener('click', runScan);
-codeInput.addEventListener('keydown', (e) => { if((e.ctrlKey || e.metaKey) && e.key === 'Enter') runScan(); });
+codeInput.addEventListener('keydown', (e) => {
+  if((e.ctrlKey || e.metaKey) && e.key === 'Enter') runScan();
+});
 </script>
 </body>
 </html>

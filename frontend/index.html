@@ -1,0 +1,869 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CodeIQ — AI Code Complexity Scanner</title>
+<link rel="icon" type="image/png" href="images/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg-0: #06060f;
+    --bg-1: #0d0a26;
+    --bg-2: #150b3a;
+    --surface: rgba(255, 255, 255, 0.04);
+    --surface-hover: rgba(255, 255, 255, 0.07);
+    --border: rgba(255, 255, 255, 0.08);
+    --border-strong: rgba(255, 255, 255, 0.14);
+    --text: #f4f4ff;
+    --text-dim: #9ca3c4;
+    --text-mute: #6b7093;
+    --accent-1: #a78bfa;   /* violet   */
+    --accent-2: #22d3ee;   /* cyan     */
+    --accent-3: #ec4899;   /* pink     */
+    --grad: linear-gradient(135deg, #a78bfa 0%, #22d3ee 50%, #ec4899 100%);
+    --grad-btn: linear-gradient(135deg, #8b5cf6 0%, #22d3ee 100%);
+    --font-display: 'Space Grotesk', system-ui, sans-serif;
+    --font-body: 'Inter', system-ui, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  }
+
+  *{ box-sizing: border-box; margin: 0; padding: 0; }
+
+  /* --- MIDNIGHT (pure black, monochrome) theme --- */
+  [data-theme="midnight"]{
+    --bg-0: #000000;
+    --bg-1: #050505;
+    --bg-2: #0a0a0a;
+    --surface: rgba(255, 255, 255, 0.03);
+    --surface-hover: rgba(255, 255, 255, 0.06);
+    --border: rgba(255, 255, 255, 0.06);
+    --border-strong: rgba(255, 255, 255, 0.14);
+    --text: #ffffff;
+    --text-dim: #b5b5bd;
+    --text-mute: #6c6c76;
+    --accent-1: #d4d4d8;
+    --accent-2: #ffffff;
+    --accent-3: #a1a1aa;
+    --grad: linear-gradient(135deg, #ffffff 0%, #a1a1aa 100%);
+    --grad-btn: linear-gradient(135deg, #27272a 0%, #52525b 100%);
+  }
+  [data-theme="midnight"] .aurora{ background: #000000 !important; }
+  [data-theme="midnight"] .aurora::before,
+  [data-theme="midnight"] .aurora::after{ display: none; }
+  [data-theme="midnight"] .logo-dot,
+  [data-theme="midnight"] .avatar-wrap{ color: #000000; }
+  [data-theme="midnight"] .btn-primary{
+    background: #ffffff;
+    color: #000000;
+    box-shadow: 0 6px 20px rgba(255, 255, 255, 0.1);
+  }
+  [data-theme="midnight"] .btn-primary:hover{
+    box-shadow: 0 10px 26px rgba(255, 255, 255, 0.16);
+  }
+  [data-theme="midnight"] .team-tag{ color: #000000; }
+  [data-theme="midnight"] .team-tag.tag-guide{
+    background: linear-gradient(135deg, #ffffff 0%, #a1a1aa 100%);
+    color: #000000;
+    box-shadow: 0 4px 14px rgba(255, 255, 255, 0.1);
+  }
+  [data-theme="midnight"] .badge-dot{
+    background: #ffffff !important;
+    box-shadow: 0 0 10px #ffffff !important;
+  }
+
+  html, body{ min-height: 100%; }
+
+  body{
+    font-family: var(--font-body);
+    color: var(--text);
+    background: var(--bg-0);
+    overflow-x: hidden;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Aurora background */
+  .aurora{
+    position: fixed; inset: 0; z-index: -2; overflow: hidden;
+    background:
+      radial-gradient(circle at 20% 20%, rgba(139, 92, 246, 0.35), transparent 45%),
+      radial-gradient(circle at 80% 10%, rgba(34, 211, 238, 0.28), transparent 45%),
+      radial-gradient(circle at 50% 90%, rgba(236, 72, 153, 0.25), transparent 45%),
+      linear-gradient(180deg, var(--bg-0) 0%, var(--bg-1) 60%, var(--bg-2) 100%);
+  }
+  .aurora::before, .aurora::after{
+    content: ""; position: absolute; width: 50vw; height: 50vw;
+    border-radius: 50%; filter: blur(90px); opacity: 0.5;
+    animation: float 18s ease-in-out infinite;
+  }
+  .aurora::before{ top: -10%; left: -10%; background: #7c3aed; }
+  .aurora::after{ bottom: -20%; right: -10%; background: #06b6d4; animation-delay: -9s; }
+
+  @keyframes float{
+    0%,100%{ transform: translate(0,0) scale(1); }
+    50%{ transform: translate(4vw, -3vh) scale(1.1); }
+  }
+
+  .noise{
+    position: fixed; inset: 0; z-index: -1; pointer-events: none;
+    opacity: 0.03;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence baseFrequency='0.9' /></filter><rect width='100%' height='100%' filter='url(%23n)' opacity='0.5'/></svg>");
+  }
+
+  /* Layout */
+  .container{
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 0 clamp(20px, 4vw, 40px);
+  }
+
+  /* Nav */
+  nav{
+    position: sticky; top: 0; z-index: 10;
+    padding: 18px 0;
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    background: rgba(6, 6, 15, 0.55);
+    border-bottom: 1px solid var(--border);
+  }
+  .nav-row{
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 16px;
+  }
+  .logo{
+    display: flex; align-items: center; gap: 10px;
+    font-family: var(--font-display); font-weight: 700; font-size: 18px;
+    text-decoration: none; color: var(--text);
+  }
+  .logo-dot{
+    width: 34px; height: 34px; border-radius: 8px;
+    background: #ffffff;
+    padding: 2px;
+    box-shadow: 0 0 20px rgba(139, 92, 246, 0.45);
+    display: grid; place-items: center;
+    overflow: hidden;
+  }
+  .logo-dot img{ width: 100%; height: 100%; object-fit: contain; display: block; }
+
+  .hero-logo{
+    display: block;
+    margin: 0 auto 20px;
+    width: clamp(140px, 20vw, 200px);
+    height: auto;
+    border-radius: 20px;
+    background: #ffffff;
+    padding: 10px;
+    box-shadow: 0 20px 60px rgba(139, 92, 246, 0.35);
+  }
+  .nav-links{ display: flex; gap: 28px; align-items: center; }
+  .nav-links a{
+    color: var(--text-dim); text-decoration: none;
+    font-size: 14px; font-weight: 500;
+    transition: color .2s;
+  }
+  .nav-links a:hover{ color: var(--text); }
+  .nav-links a.nav-external{
+    display: inline-flex; align-items: center; gap: 5px;
+    color: var(--accent-2);
+  }
+  .nav-links a.nav-external:hover{ color: var(--accent-1); }
+  .nav-links a.nav-external svg{ width: 12px; height: 12px; opacity: 0.85; }
+
+  .btn{
+    display: inline-flex; align-items: center; justify-content: center;
+    padding: 11px 22px;
+    border-radius: 10px;
+    font-family: var(--font-display); font-weight: 600; font-size: 14px;
+    text-decoration: none; cursor: pointer; border: none;
+    letter-spacing: 0.01em;
+    transition: transform .15s, box-shadow .2s;
+  }
+  .btn-primary{
+    background: var(--grad-btn);
+    color: #ffffff;
+    box-shadow: 0 8px 24px rgba(139, 92, 246, 0.35);
+  }
+  .btn-primary:hover{ transform: translateY(-1px); box-shadow: 0 12px 30px rgba(139, 92, 246, 0.5); }
+  .btn-ghost{
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border-strong);
+    backdrop-filter: blur(10px);
+  }
+  .btn-ghost:hover{ background: var(--surface-hover); }
+
+  .btn-sm{ padding: 8px 16px; font-size: 13px; border-radius: 8px; }
+
+  .nav-cta{ display: flex; align-items: center; gap: 8px; }
+  @media (max-width: 480px){
+    .nav-cta .btn-ghost{ display: none; }
+  }
+
+  #theme-toggle{
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    color: var(--text-dim);
+    cursor: pointer;
+    display: grid; place-items: center;
+    padding: 0; margin: 0;
+    backdrop-filter: blur(10px);
+    transition: color .15s, background .15s, border-color .15s;
+  }
+  #theme-toggle:hover{
+    color: var(--accent-2);
+    border-color: var(--accent-2);
+    background: var(--surface-hover);
+  }
+  #theme-toggle svg{ width: 16px; height: 16px; }
+  #theme-toggle .icon-midnight{ display: none; }
+  [data-theme="midnight"] #theme-toggle .icon-aurora{ display: none; }
+  [data-theme="midnight"] #theme-toggle .icon-midnight{ display: block; }
+
+  /* Hero */
+  .hero{
+    padding: clamp(64px, 12vw, 120px) 0 clamp(40px, 8vw, 80px);
+    text-align: center;
+  }
+  .badge{
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 6px 14px;
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    border-radius: 100px;
+    font-family: var(--font-mono); font-size: 12px;
+    color: var(--text-dim);
+    margin-bottom: 24px;
+  }
+  .badge-dot{
+    width: 6px; height: 6px; border-radius: 50%;
+    background: #22d3ee;
+    box-shadow: 0 0 10px #22d3ee;
+    animation: pulse 2s ease-in-out infinite;
+  }
+  @keyframes pulse{ 0%,100%{opacity:1} 50%{opacity:.4} }
+
+  h1.hero-title{
+    font-family: var(--font-display); font-weight: 700;
+    font-size: clamp(36px, 7vw, 68px);
+    line-height: 1.05;
+    letter-spacing: -0.02em;
+    margin-bottom: 20px;
+  }
+  .gradient-text{
+    background: var(--grad);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .hero-sub{
+    max-width: 640px;
+    margin: 0 auto 36px;
+    font-size: clamp(15px, 2vw, 18px);
+    color: var(--text-dim);
+  }
+  .cta-row{
+    display: flex; gap: 14px; justify-content: center; flex-wrap: wrap;
+  }
+
+  /* Sections */
+  section{ padding: clamp(48px, 8vw, 90px) 0; }
+  .section-label{
+    display: block;
+    font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.16em;
+    color: var(--accent-2); text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+  h2{
+    font-family: var(--font-display); font-weight: 700;
+    font-size: clamp(28px, 4vw, 40px);
+    letter-spacing: -0.01em;
+    margin-bottom: 16px;
+  }
+  .section-lead{
+    max-width: 620px;
+    color: var(--text-dim);
+    font-size: clamp(14px, 1.6vw, 16px);
+    margin-bottom: 48px;
+  }
+  .section-head{ text-align: center; margin: 0 auto 48px; max-width: 720px; }
+  .section-head .section-lead{ margin-left: auto; margin-right: auto; margin-bottom: 0; }
+
+  /* Feature grid */
+  .grid{
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 20px;
+  }
+  .card{
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: clamp(20px, 3vw, 28px);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    transition: transform .2s, border-color .2s, background .2s;
+  }
+  .card:hover{
+    transform: translateY(-4px);
+    border-color: var(--border-strong);
+    background: var(--surface-hover);
+  }
+  .card-icon{
+    width: 44px; height: 44px; border-radius: 12px;
+    display: grid; place-items: center;
+    margin-bottom: 18px;
+    font-size: 22px;
+    background: linear-gradient(135deg, rgba(139,92,246,0.2), rgba(34,211,238,0.2));
+    border: 1px solid var(--border-strong);
+  }
+  .card h3{
+    font-family: var(--font-display); font-weight: 600;
+    font-size: 18px; margin-bottom: 8px;
+  }
+  .card p{ color: var(--text-dim); font-size: 14px; }
+
+  /* About row */
+  .about{
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: clamp(24px, 5vw, 60px);
+    align-items: center;
+  }
+  @media (max-width: 720px){ .about{ grid-template-columns: 1fr; } }
+
+  .about-visual{
+    aspect-ratio: 1 / 1;
+    border-radius: 24px;
+    background:
+      linear-gradient(135deg, rgba(139,92,246,0.15), rgba(34,211,238,0.15)),
+      var(--surface);
+    border: 1px solid var(--border-strong);
+    padding: clamp(20px, 4vw, 32px);
+    font-family: var(--font-mono); font-size: 13px;
+    color: var(--text-dim);
+    position: relative; overflow: hidden;
+    backdrop-filter: blur(14px);
+  }
+  .about-visual::before{
+    content: ""; position: absolute; inset: 0;
+    background:
+      linear-gradient(rgba(140,200,220,0.06) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(140,200,220,0.06) 1px, transparent 1px);
+    background-size: 28px 28px;
+    pointer-events: none;
+  }
+  .code-block{ position: relative; z-index: 1; line-height: 1.7; }
+  .code-block .kw{ color: var(--accent-1); }
+  .code-block .fn{ color: var(--accent-2); }
+  .code-block .str{ color: #fbbf24; }
+  .code-block .cm{ color: var(--text-mute); font-style: italic; }
+  .verdict{
+    margin-top: 20px; display: inline-flex; align-items: center; gap: 8px;
+    padding: 8px 14px; border-radius: 100px;
+    background: rgba(236, 72, 153, 0.15);
+    border: 1px solid rgba(236, 72, 153, 0.35);
+    color: var(--accent-3);
+    font-family: var(--font-mono); font-size: 12px;
+  }
+
+  .about-text ul{
+    list-style: none; margin-top: 20px;
+  }
+  .about-text li{
+    display: flex; align-items: flex-start; gap: 12px;
+    padding: 10px 0;
+    color: var(--text-dim); font-size: 15px;
+  }
+  .about-text li::before{
+    content: "→"; color: var(--accent-2); font-weight: 700;
+    flex-shrink: 0;
+  }
+
+  /* Team */
+  .team-grid{
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 20px;
+  }
+  .team-card{
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 28px 20px 22px;
+    text-align: center;
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    transition: transform .2s, border-color .2s, background .2s;
+    position: relative;
+    overflow: hidden;
+  }
+  .team-card::before{
+    content: ""; position: absolute; top: -50%; left: -50%;
+    width: 200%; height: 100%;
+    background: radial-gradient(ellipse at center, rgba(139, 92, 246, 0.12), transparent 60%);
+    opacity: 0; transition: opacity .3s;
+    pointer-events: none;
+  }
+  .team-card:hover{
+    transform: translateY(-6px);
+    border-color: var(--border-strong);
+    background: var(--surface-hover);
+  }
+  .team-card:hover::before{ opacity: 1; }
+
+  .avatar-wrap{
+    width: 96px; height: 96px;
+    margin: 0 auto 16px;
+    border-radius: 50%;
+    padding: 3px;
+    background: var(--grad);
+    position: relative;
+    box-shadow: 0 0 20px rgba(139, 92, 246, 0.35);
+  }
+  .avatar-inner{
+    width: 100%; height: 100%;
+    border-radius: 50%;
+    overflow: hidden;
+    background: var(--bg-1);
+    display: grid; place-items: center;
+    position: relative;
+  }
+  .avatar-inner img{
+    width: 100%; height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  /* Initials fallback layer — sits behind <img>. If the image fails / is missing,
+     we hide the img via the .no-photo class and the initials show through. */
+  .avatar-initials{
+    position: absolute; inset: 0;
+    display: grid; place-items: center;
+    font-family: var(--font-display); font-weight: 700; font-size: 28px;
+    color: var(--text);
+    background: linear-gradient(135deg, rgba(139,92,246,0.35), rgba(34,211,238,0.35));
+    z-index: 0;
+  }
+  .avatar-inner img{ position: relative; z-index: 1; }
+  .avatar-inner img.no-photo{ display: none; }
+
+  .team-name{
+    font-family: var(--font-display); font-weight: 600;
+    font-size: 17px; margin-bottom: 4px;
+    position: relative; z-index: 1;
+  }
+  .team-role{
+    font-family: var(--font-mono); font-size: 12px;
+    color: var(--text-dim);
+    letter-spacing: 0.02em;
+    margin-bottom: 6px;
+    position: relative; z-index: 1;
+  }
+
+  .team-college{
+    display: inline-flex; align-items: center; gap: 6px;
+    font-family: var(--font-mono); font-size: 11px;
+    color: var(--text-mute);
+    margin-bottom: 12px;
+    padding: 3px 10px;
+    background: var(--surface-hover);
+    border: 1px solid var(--border);
+    border-radius: 100px;
+    position: relative; z-index: 1;
+    text-decoration: none;
+    transition: color .15s, border-color .15s, background .15s;
+  }
+  a.team-college:hover{
+    color: var(--accent-2);
+    border-color: var(--accent-2);
+    background: rgba(34, 211, 238, 0.08);
+  }
+  .team-college svg{ width: 11px; height: 11px; color: var(--accent-2); }
+
+  .team-tag{
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 4px 12px;
+    font-family: var(--font-mono); font-size: 10px;
+    letter-spacing: 0.14em; text-transform: uppercase; font-weight: 600;
+    color: #0d0a26;
+    background: var(--grad);
+    border-radius: 100px;
+    margin-bottom: 12px;
+    box-shadow: 0 4px 14px rgba(139, 92, 246, 0.35);
+    position: relative; z-index: 1;
+  }
+  .team-tag.tag-guide{
+    background: linear-gradient(135deg, #f5b34d 0%, #ec4899 100%);
+    color: #0d0a26;
+    box-shadow: 0 4px 14px rgba(236, 72, 153, 0.35);
+  }
+  .team-bio{
+    font-size: 13px; color: var(--text-dim);
+    line-height: 1.5;
+    min-height: 40px;
+    position: relative; z-index: 1;
+  }
+
+  /* CTA band */
+  .cta-band{
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    border-radius: 24px;
+    padding: clamp(40px, 6vw, 64px);
+    text-align: center;
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    position: relative; overflow: hidden;
+  }
+  .cta-band::before{
+    content: ""; position: absolute; inset: -40%;
+    background: radial-gradient(circle at 30% 30%, rgba(139,92,246,0.25), transparent 55%),
+                radial-gradient(circle at 70% 70%, rgba(236,72,153,0.2), transparent 55%);
+    z-index: 0;
+  }
+  .cta-band > *{ position: relative; z-index: 1; }
+
+  /* Footer */
+  footer{
+    padding: 40px 0;
+    border-top: 1px solid var(--border);
+    font-family: var(--font-mono); font-size: 12px;
+    color: var(--text-mute);
+    text-align: center;
+  }
+
+  /* Mobile nav */
+  @media (max-width: 640px){
+    .nav-links{ display: none; }
+  }
+</style>
+</head>
+<body>
+  <div class="aurora"></div>
+  <div class="noise"></div>
+
+  <nav>
+    <div class="container nav-row">
+      <a href="index.html" class="logo">
+        <span class="logo-dot"><img src="images/logo.png" alt=""></span>
+        <span>CodeIQ</span>
+      </a>
+      <div class="nav-links">
+        <a href="#features">Features</a>
+        <a href="#about">About</a>
+        <a href="#how">How it works</a>
+        <a href="#team">Team</a>
+        <a href="https://ghrua.edu.in/" target="_blank" rel="noopener" class="nav-external">
+          College
+          <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M14 5h5v5M19 5L10 14M12 5H7a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-5"/></svg>
+        </a>
+      </div>
+      <div class="nav-cta">
+        <button id="theme-toggle" type="button" title="Switch theme" aria-label="Switch theme">
+          <svg class="icon-aurora" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
+          <svg class="icon-midnight" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" stroke-linecap="round" stroke-linejoin="round"/><path stroke-linecap="round" stroke-linejoin="round" d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+        </button>
+        <a href="login.html" class="btn btn-ghost btn-sm">Sign in</a>
+        <a href="signup.html" class="btn btn-primary btn-sm">Sign up</a>
+      </div>
+    </div>
+  </nav>
+
+  <section class="hero">
+    <div class="container">
+      <img src="images/logo.png" alt="CodeIQ" class="hero-logo">
+      <div class="badge"><span class="badge-dot"></span> AI-powered code analysis</div>
+      <h1 class="hero-title">
+        Understand your code's<br>
+        <span class="gradient-text">complexity, instantly.</span>
+      </h1>
+      <p class="hero-sub">
+        CodeIQ scans your Python and predicts how complex it really is — trained
+        on thousands of code samples with a machine-learning model that goes far
+        beyond a simple line count.
+      </p>
+      <div class="cta-row">
+        <a href="signup.html" class="btn btn-primary">Get started free</a>
+        <a href="login.html" class="btn btn-ghost">Sign in</a>
+      </div>
+    </div>
+  </section>
+
+  <section id="features">
+    <div class="container">
+      <div class="section-head">
+        <span class="section-label">— Features</span>
+        <h2>Everything you need to <span class="gradient-text">read your code better</span></h2>
+        <p class="section-lead">A focused toolkit for developers who care about maintainable, readable Python.</p>
+      </div>
+
+      <div class="grid">
+        <div class="card">
+          <div class="card-icon">⚡</div>
+          <h3>Instant Analysis</h3>
+          <p>Paste your Python code and get a complexity verdict in under a second, backed by a trained ML model.</p>
+        </div>
+        <div class="card">
+          <div class="card-icon">🧠</div>
+          <h3>Beyond Line Counts</h3>
+          <p>Real feature extraction — control flow, nesting depth, function structure, and more — not just LOC.</p>
+        </div>
+        <div class="card">
+          <div class="card-icon">📊</div>
+          <h3>Scan History</h3>
+          <p>Every scan is saved to your account so you can compare, revisit, and track how your code evolves.</p>
+        </div>
+        <div class="card">
+          <div class="card-icon">🔒</div>
+          <h3>Private by Default</h3>
+          <p>Your code stays on your machine. Runs against a local API — nothing is uploaded to a cloud service.</p>
+        </div>
+        <div class="card">
+          <div class="card-icon">🎯</div>
+          <h3>Confidence Scores</h3>
+          <p>See how sure the model is about each verdict, so you know when to trust it and when to double-check.</p>
+        </div>
+        <div class="card">
+          <div class="card-icon">🎨</div>
+          <h3>Developer-first UI</h3>
+          <p>A clean dashboard built for reading code — dark, monospace, and no clutter.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="about">
+    <div class="container">
+      <div class="about">
+        <div class="about-text">
+          <span class="section-label">— About</span>
+          <h2>What is <span class="gradient-text">CodeIQ</span>?</h2>
+          <p style="color: var(--text-dim); font-size: 16px;">
+            CodeIQ is a machine-learning powered scanner that classifies Python
+            code by complexity. It was built to help developers spot risky,
+            hard-to-maintain code before it lands in production — without waiting
+            for a code review.
+          </p>
+          <ul>
+            <li>Trained on curated Python samples labeled Simple, Moderate, Complex</li>
+            <li>Extracts structural features from your code using AST analysis</li>
+            <li>Backed by a scikit-learn model, served over a local Flask API</li>
+            <li>Your data never leaves your machine</li>
+          </ul>
+        </div>
+
+        <div class="about-visual">
+          <div class="code-block">
+<span class="cm"># sample scanned by CodeIQ</span><br>
+<span class="kw">def</span> <span class="fn">process</span>(items):<br>
+&nbsp;&nbsp;<span class="kw">for</span> item <span class="kw">in</span> items:<br>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">if</span> item.valid:<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">try</span>:<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="fn">handle</span>(item)<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">except</span> <span class="str">Error</span>:<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="fn">log</span>(item)
+          </div>
+          <div class="verdict">◆ Complex &nbsp;·&nbsp; 92% confidence</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="how">
+    <div class="container">
+      <div class="section-head">
+        <span class="section-label">— How it works</span>
+        <h2>Three steps. <span class="gradient-text">That's it.</span></h2>
+      </div>
+      <div class="grid">
+        <div class="card">
+          <div class="card-icon">1</div>
+          <h3>Create an account</h3>
+          <p>Sign up in seconds — just pick a username and password.</p>
+        </div>
+        <div class="card">
+          <div class="card-icon">2</div>
+          <h3>Paste your code</h3>
+          <p>Drop any Python snippet into the scanner on the dashboard.</p>
+        </div>
+        <div class="card">
+          <div class="card-icon">3</div>
+          <h3>Get your verdict</h3>
+          <p>See the complexity class, model confidence, and the features it used.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="team">
+    <div class="container">
+      <div class="section-head">
+        <span class="section-label">— Team</span>
+        <h2>Meet the <span class="gradient-text">builders</span></h2>
+        <p class="section-lead">The humans behind CodeIQ.</p>
+      </div>
+
+      <div class="team-grid" id="team-grid">
+        <!-- Team members are defined in the TEAM array in the <script> below.
+             To add a photo: drop the image into frontend/images/ and set
+             the photo field to "images/<filename>.jpg". Leave photo empty
+             or use a broken path to fall back to a gradient avatar with initials. -->
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="container">
+      <div class="cta-band">
+        <h2>Ready to scan your first snippet?</h2>
+        <p class="section-lead" style="margin: 12px auto 28px;">
+          Free forever for local use. No email, no card — just a username.
+        </p>
+        <div class="cta-row">
+          <a href="signup.html" class="btn btn-primary">Create your account</a>
+          <a href="login.html" class="btn btn-ghost">I already have one</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <div class="container">
+      CodeIQ — built with Flask, scikit-learn, and a lot of coffee.
+    </div>
+  </footer>
+
+<script>
+  /* ---- theme (apply saved theme before render so nothing flickers) ---- */
+  if(localStorage.getItem('codeaid_theme') === 'midnight'){
+    document.documentElement.setAttribute('data-theme', 'midnight');
+  }
+  document.getElementById('theme-toggle').addEventListener('click', () => {
+    const isMidnight = document.documentElement.getAttribute('data-theme') === 'midnight';
+    if(isMidnight){
+      document.documentElement.removeAttribute('data-theme');
+      localStorage.setItem('codeaid_theme', 'aurora');
+    }else{
+      document.documentElement.setAttribute('data-theme', 'midnight');
+      localStorage.setItem('codeaid_theme', 'midnight');
+    }
+  });
+
+  /* -----------------------------------------------------------------
+     TEAM MEMBERS — edit this list to add / remove people.
+     photo:  path to an image file (put it in frontend/images/).
+             Leave "" or use a broken path — the card automatically
+             falls back to a gradient avatar with the person's initials.
+     socials: any of { linkedin, github, twitter, email, website }
+  ----------------------------------------------------------------- */
+  const TEAM = [
+    {
+      name: "Dr. G. S. Bhavekar",
+      role: "Faculty Mentor",
+      tag: "Project Guide",
+      college: "GHRU, Amravati",
+      bio: "Guided the project vision, methodology, and evaluation.",
+      photo: "images/bhavekar.jpg"
+    },
+    {
+      name: "Shaunak Deshmukh",
+      role: "Founder & ML Engineer",
+      college: "GHRU, Amravati",
+      bio: "Trained the complexity model and built the scanner core.",
+      photo: "images/shaunak.jpg"
+    },
+    {
+      name: "Prem Raut",
+      role: "Full-Stack Developer",
+      college: "GHRU, Amravati",
+      bio: "Designed the frontend and wired up the Flask API.",
+      photo: "images/prem.jpg"
+    },
+    {
+      name: "Shubham Kad",
+      role: "Data Scientist",
+      college: "GHRU, Amravati",
+      bio: "Curated the training dataset and validation pipeline.",
+      photo: "images/shubham.jpg"
+    },
+    {
+      name: "Shruti Chordia",
+      role: "UX Designer",
+      college: "GHRU, Amravati",
+      bio: "Owned the visual system and interaction design.",
+      photo: "images/shruti.jpg"
+    },
+    {
+      name: "Tanaya Joshi",
+      role: "Backend Developer",
+      college: "GHRU, Amravati",
+      bio: "Built the Flask API, auth flow, and MySQL schema.",
+      photo: "images/tanaya.jpg"
+    }
+  ];
+
+  function initialsOf(name){
+    return name.split(/\s+/).map(w => w[0]).filter(Boolean).slice(0, 2).join('').toUpperCase();
+  }
+
+  function escapeHtml(s){
+    return String(s || '').replace(/[&<>"']/g, c =>
+      ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+
+  const teamGrid = document.getElementById('team-grid');
+  teamGrid.innerHTML = TEAM.map(m => {
+    const initials = initialsOf(m.name);
+    const photoTag = m.photo
+      ? `<img src="${escapeHtml(m.photo)}" alt="${escapeHtml(m.name)}" onerror="this.classList.add('no-photo')">`
+      : '';
+    const isGuide = m.tag && /guide|mentor/i.test(m.tag);
+    const tagHtml = m.tag
+      ? `<div class="team-tag ${isGuide ? 'tag-guide' : ''}">★ ${escapeHtml(m.tag)}</div>`
+      : '';
+    const collegeHtml = m.college
+      ? `<a class="team-college" href="https://ghrua.edu.in/" target="_blank" rel="noopener" title="Visit college website">
+           <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 14l9-5-9-5-9 5 9 5z"/><path stroke-linecap="round" stroke-linejoin="round" d="M12 14l6.16-3.42a12 12 0 01.16 5.84A11.94 11.94 0 0112 20.94a11.94 11.94 0 01-6.32-4.52 12 12 0 01.16-5.84L12 14z"/></svg>
+           ${escapeHtml(m.college)}
+         </a>`
+      : '';
+    return `
+      <div class="team-card">
+        <div class="avatar-wrap">
+          <div class="avatar-inner">
+            <div class="avatar-initials">${initials}</div>
+            ${photoTag}
+          </div>
+        </div>
+        <div class="team-name">${escapeHtml(m.name)}</div>
+        <div class="team-role">${escapeHtml(m.role)}</div>
+        ${tagHtml}
+        ${collegeHtml}
+        <div class="team-bio">${escapeHtml(m.bio)}</div>
+      </div>
+    `;
+  }).join('');
+
+  // If the user is already logged in, collapse auth CTAs to a single "Open dashboard".
+  (async () => {
+    const base = localStorage.getItem('codeaid_api_base') || 'http://127.0.0.1:5000';
+    try{
+      const res = await fetch(`${base}/me`, { credentials: 'include' });
+      if(res.ok){
+        const navCta = document.querySelector('.nav-cta');
+        if(navCta){
+          navCta.innerHTML = '<a href="dashboard.html" class="btn btn-primary btn-sm">Open dashboard</a>';
+        }
+        document.querySelectorAll('.cta-row a.btn-primary').forEach(a => {
+          a.textContent = 'Open dashboard';
+          a.href = 'dashboard.html';
+        });
+      }
+    }catch(_){}
+  })();
+</script>
+</body>
+</html>

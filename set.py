@@ -272,7 +272,7 @@ for filename in os.listdir(RAW_FOLDER):
 jsonl_files.sort()
 
 print("=" * 60)
-print("CodeAid Next Gen Dataset Generator")
+print("CodeIQ Next Gen Dataset Generator")
 print("=" * 60)
 
 print("\nDataset location:")

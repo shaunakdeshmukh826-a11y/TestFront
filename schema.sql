@@ -19,6 +19,8 @@ CREATE TABLE IF NOT EXISTS scan_history (
     complexity VARCHAR(20) NOT NULL,
     confidence FLOAT NOT NULL,
     features JSON NOT NULL,
+    title VARCHAR(255) DEFAULT NULL,
+    explanation TEXT DEFAULT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );

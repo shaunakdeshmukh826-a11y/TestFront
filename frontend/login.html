@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CodeAid — Sign in</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #0c2338;
+    --bg-deep: #081826;
+    --surface: #123350;
+    --grid-line: rgba(140, 200, 220, 0.09);
+    --grid-line-strong: rgba(140, 200, 220, 0.16);
+    --paper: #eef0e6;
+    --paper-dim: #a9bccb;
+    --ink-cyan: #6fe7dd;
+    --ink-cyan-dim: rgba(111, 231, 221, 0.35);
+    --complex: #f2685c;
+    --font-display: 'Space Grotesk', sans-serif;
+    --font-body: 'IBM Plex Sans', sans-serif;
+    --font-mono: 'IBM Plex Mono', monospace;
+  }
+
+  *{ box-sizing: border-box; }
+
+  html, body{
+    margin: 0;
+    height: 100%;
+    background: var(--bg);
+    color: var(--paper);
+    font-family: var(--font-body);
+  }
+
+  body{
+    background-image:
+      linear-gradient(var(--grid-line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+    background-size: 28px 28px;
+    background-position: -1px -1px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+
+  .login-card{
+    width: 100%;
+    max-width: 380px;
+    background: var(--surface);
+    border: 1px solid var(--grid-line-strong);
+    border-radius: 6px;
+    padding: 36px 32px;
+  }
+
+  .brand{
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 28px;
+  }
+
+  .brand-mark{
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.18em;
+    color: var(--ink-cyan);
+    border: 1px solid var(--ink-cyan-dim);
+    padding: 4px 9px;
+    border-radius: 3px;
+  }
+
+  h1{
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 20px;
+    margin: 0;
+  }
+
+  .sub{
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--paper-dim);
+    margin: 4px 0 26px;
+  }
+
+  label{
+    display: block;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    color: var(--ink-cyan);
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+
+  input{
+    width: 100%;
+    background: var(--bg-deep);
+    border: 1px solid var(--grid-line-strong);
+    border-radius: 4px;
+    color: var(--paper);
+    font-family: var(--font-mono);
+    font-size: 14px;
+    padding: 11px 12px;
+    outline: none;
+    margin-bottom: 18px;
+  }
+
+  input:focus{ border-color: var(--ink-cyan); box-shadow: 0 0 0 3px rgba(111,231,221,0.12); }
+
+  button{
+    width: 100%;
+    padding: 13px;
+    background: var(--ink-cyan);
+    color: var(--bg-deep);
+    border: none;
+    border-radius: 4px;
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 14px;
+    letter-spacing: 0.03em;
+    cursor: pointer;
+  }
+
+  button:disabled{ opacity: 0.5; cursor: progress; }
+  button:focus-visible{ outline: 2px solid var(--paper); outline-offset: 2px; }
+
+  .error-box{
+    border: 1px solid var(--complex);
+    background: rgba(242,104,92,0.08);
+    color: #ffd4cf;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    padding: 10px 12px;
+    border-radius: 4px;
+    margin-bottom: 18px;
+    display: none;
+    line-height: 1.6;
+  }
+
+  #api-base-row{
+    margin-top: 18px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--paper-dim);
+  }
+
+  #api-base{
+    flex: 1;
+    background: var(--bg-deep);
+    border: 1px solid var(--grid-line-strong);
+    border-radius: 3px;
+    color: var(--paper-dim);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    padding: 6px 8px;
+    margin: 0;
+  }
+</style>
+</head>
+<body>
+  <div class="login-card">
+    <div class="brand">
+      <span class="brand-mark">CODEAID</span>
+      <h1>Sign in</h1>
+    </div>
+    <div class="sub">Access your complexity scanner</div>
+
+    <div class="error-box" id="error-box"></div>
+
+    <form id="login-form">
+      <label for="username">Username</label>
+      <input id="username" type="text" autocomplete="username" required>
+
+      <label for="password">Password</label>
+      <input id="password" type="password" autocomplete="current-password" required>
+
+      <button id="login-btn" type="submit">Sign in</button>
+    </form>
+
+    <div id="api-base-row">
+      <span>API</span>
+      <input id="api-base" type="text" value="http://127.0.0.1:5000" spellcheck="false">
+    </div>
+  </div>
+
+<script>
+const form = document.getElementById('login-form');
+const errorBox = document.getElementById('error-box');
+const loginBtn = document.getElementById('login-btn');
+const apiBaseInput = document.getElementById('api-base');
+
+// If already logged in, skip straight to the dashboard.
+(async () => {
+  const base = apiBaseInput.value.trim().replace(/\/$/, '');
+  try{
+    const res = await fetch(`${base}/me`, { credentials: 'include' });
+    if(res.ok){ window.location.href = 'dashboard.html'; }
+  }catch(_e){ /* API not reachable yet — let the user sign in manually */ }
+})();
+
+form.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  errorBox.style.display = 'none';
+
+  const username = document.getElementById('username').value.trim();
+  const password = document.getElementById('password').value;
+  const base = apiBaseInput.value.trim().replace(/\/$/, '');
+
+  loginBtn.disabled = true;
+  loginBtn.textContent = 'Signing in…';
+
+  try{
+    const res = await fetch(`${base}/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({ username, password })
+    });
+    const data = await res.json();
+
+    if(!res.ok){
+      errorBox.textContent = data.error || 'Sign in failed.';
+      errorBox.style.display = 'block';
+      return;
+    }
+
+    localStorage.setItem('codeaid_api_base', base);
+    window.location.href = 'dashboard.html';
+
+  }catch(err){
+    errorBox.textContent = `Could not reach API at ${base}. ${err.message}`;
+    errorBox.style.display = 'block';
+  }finally{
+    loginBtn.disabled = false;
+    loginBtn.textContent = 'Sign in';
+  }
+});
+</script>
+</body>
+</html>

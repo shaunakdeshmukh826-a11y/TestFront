@@ -141,6 +141,11 @@ SECRET_KEY = os.environ.get("SECRET_KEY", "dev-secret-change-me")
 FRONTEND_ORIGIN = os.environ.get("FRONTEND_ORIGIN", "http://127.0.0.1:5500")
  
 app = Flask(__name__)
+CORS(
+    app,
+    supports_credentials=True,
+    origins=["http://127.0.0.1:5501"]
+)
 app.secret_key = SECRET_KEY
  
 # SameSite=Lax works for two localhost ports since they're same-site.

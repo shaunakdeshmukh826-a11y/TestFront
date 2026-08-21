@@ -10,9 +10,9 @@ import os
 import pymysql
 from werkzeug.security import generate_password_hash
 
-DB_HOST = "localhost"
-DB_USER = "root"
-DB_PASSWORD = "Shaunak@2001"
+DB_HOST = 
+DB_USER = 
+DB_PASSWORD = 
 DB_NAME = "codeaid"
 
 

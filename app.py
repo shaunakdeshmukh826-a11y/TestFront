@@ -1,4 +1,3 @@
-
 import os
 import json
 import time
@@ -126,9 +125,9 @@ def _generate_title(code, api_key):
 # Config
 # ---------------------------------------------------------------------------
  
-DB_HOST =
-DB_USER = 
-DB_PASSWORD = 
+DB_HOST ="localhost"
+DB_USER = "root"
+DB_PASSWORD = "Shaunak@2001"
 DB_NAME = "codeaid"
  
 # Set this via an environment variable in production. A hardcoded fallback
@@ -138,7 +137,7 @@ SECRET_KEY = os.environ.get("SECRET_KEY", "dev-secret-change-me")
 # Origin(s) of the page(s) that will call this API (login.html / dashboard.html).
 # Update this if you serve the frontend from somewhere other than a local
 # static server on port 5500. Credentialed CORS cannot use "*".
-FRONTEND_ORIGIN = os.environ.get("FRONTEND_ORIGIN", "http://127.0.0.1:5500")
+FRONTEND_ORIGIN = os.environ.get("FRONTEND_ORIGIN", "http://127.0.0.1:5501")
  
 app = Flask(__name__)
 CORS(
@@ -147,19 +146,20 @@ CORS(
     origins=["http://127.0.0.1:5501"]
 )
 app.secret_key = SECRET_KEY
- 
+
 # SameSite=Lax works for two localhost ports since they're same-site.
 # Flip SESSION_COOKIE_SECURE to True once you're serving over HTTPS.
 app.config.update(
     SESSION_COOKIE_SAMESITE="Lax",
     SESSION_COOKIE_SECURE=False,
 )
- 
+
 CORS(app, supports_credentials=True, origins=[FRONTEND_ORIGIN])
  
 # Load trained model
 model = joblib.load("codeaid_complexity_model.pkl")
 feature_columns = joblib.load("feature_columns.pkl")
+ 
  
  
 # ---------------------------------------------------------------------------
@@ -390,7 +390,15 @@ def explain_route():
     for model, delay in tries:
         if delay:
             time.sleep(delay)
-        ok, status, body = _call_gemini(model, payload, api_key)
+
+        # 'lite' fallback model doesn't accept thinkingConfig — drop it for that call
+        p = payload if model == GEMINI_MODEL else {
+            **payload,
+            "generationConfig": {
+                k: v for k, v in payload["generationConfig"].items() if k != "thinkingConfig"
+            },
+        }
+        ok, status, body = _call_gemini(model, p, api_key)
         if ok:
             try:
                 explanation = body["candidates"][0]["content"]["parts"][0]["text"].strip()
@@ -503,3 +511,4 @@ if __name__ == "__main__":
         debug=True
     )
  
+

@@ -422,7 +422,7 @@ def explain_route():
         if status not in (429, 500, 502, 503, 504, 0):
             break
 
-    # All attempts failed — return the last error to the client.
+    # All attempts failed — return the last error to the client.zz
     friendly = last_err
     if last_status in (429, 503):
         friendly = (
@@ -510,5 +510,3 @@ if __name__ == "__main__":
         port=5000,
         debug=True
     )
- 
-
